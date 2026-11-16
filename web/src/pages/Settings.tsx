@@ -61,8 +61,8 @@ export default function Settings({
     checked: boolean;
     onChange: (value: boolean) => void;
   }) => (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <div>
+    <div className="flex flex-1 items-center justify-between gap-4 py-3">
+      <div className="min-w-0">
         <h3 className="text-sm font-medium text-white">{label}</h3>
         <p className="mt-1 text-xs text-gray-500">{description}</p>
       </div>
@@ -77,10 +77,10 @@ export default function Settings({
         }`}
       >
         <span
-            className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-transform ${
-                checked ? "translate-x-5" : "translate-x-0"
-            }`}
-            />
+          className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-transform ${
+            checked ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
       </button>
     </div>
   );
@@ -92,6 +92,7 @@ export default function Settings({
       <header className="flex shrink-0 items-center justify-between">
         <button
           onClick={handleBack}
+          aria-label="Go back"
           className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#20212a] text-lg text-gray-300 hover:bg-[#30303d]"
         >
           ←
@@ -102,22 +103,22 @@ export default function Settings({
         <div className="w-9" />
       </header>
 
-      <p className="mb-3 mt-2 shrink-0 text-center text-xs text-gray-500">
+      <p className="mt-2 mb-3 shrink-0 text-center text-xs text-gray-500">
         Customise your teleprompter experience
       </p>
 
-      {/* Scrollable Preferences */}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-3">
+      {/* Settings Preferences */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3">
 
         {/* Reading Preferences */}
-        <section className="rounded-xl bg-[#191a21] p-4">
+        <section className="shrink-0 rounded-xl bg-[#191a21] p-4">
           <h2 className="mb-4 text-sm font-semibold text-[#b69aff]">
             Reading Preferences
           </h2>
 
           {/* Text Size */}
           <div className="mb-5">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-medium">Text Size</h3>
                 <p className="mt-1 text-xs text-gray-500">
@@ -125,7 +126,7 @@ export default function Settings({
                 </p>
               </div>
 
-              <span className="text-sm text-[#b69aff]">
+              <span className="shrink-0 text-sm text-[#b69aff]">
                 {textSize}px
               </span>
             </div>
@@ -137,6 +138,7 @@ export default function Settings({
               step="1"
               value={textSize}
               onChange={(e) => onTextSizeChange(Number(e.target.value))}
+              aria-label="Text size"
               className="w-full cursor-pointer accent-[#a58af0]"
             />
 
@@ -148,7 +150,7 @@ export default function Settings({
 
           {/* Scroll Speed */}
           <div>
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-medium">Scroll Speed</h3>
                 <p className="mt-1 text-xs text-gray-500">
@@ -156,7 +158,7 @@ export default function Settings({
                 </p>
               </div>
 
-              <span className="text-sm text-[#b69aff]">
+              <span className="shrink-0 text-sm text-[#b69aff]">
                 {speed} WPM
               </span>
             </div>
@@ -168,6 +170,7 @@ export default function Settings({
               step="10"
               value={speed}
               onChange={(e) => onSpeedChange(Number(e.target.value))}
+              aria-label="Scroll speed"
               className="w-full cursor-pointer accent-[#a58af0]"
             />
 
@@ -179,8 +182,9 @@ export default function Settings({
         </section>
 
         {/* Display Preferences */}
-        <section className="rounded-xl bg-[#191a21] px-4">
-          <h2 className="pt-3 text-sm font-semibold text-[#b69aff]">
+        <section className="flex flex-1 shrink-0 flex-col rounded-xl bg-[#191a21] px-4">
+
+          <h2 className="shrink-0 pt-3 text-sm font-semibold text-[#b69aff]">
             Display Preferences
           </h2>
 
@@ -191,7 +195,7 @@ export default function Settings({
             onChange={onShowGuideChange}
           />
 
-          <div className="border-t border-[#30303a]" />
+          <div className="shrink-0 border-t border-[#30303a]" />
 
           <Toggle
             label="Mirror Text"
@@ -200,7 +204,7 @@ export default function Settings({
             onChange={onMirrorTextChange}
           />
 
-          <div className="border-t border-[#30303a]" />
+          <div className="shrink-0 border-t border-[#30303a]" />
 
           <Toggle
             label="Full-Screen Mode"
@@ -208,6 +212,7 @@ export default function Settings({
             checked={fullScreen}
             onChange={onFullScreenChange}
           />
+
         </section>
       </div>
 

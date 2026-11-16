@@ -12,7 +12,13 @@ export const fas = initApp({ appId: "teleprompter" });
 const NAV: NavItem[] = [
   { label: "Home", href: "/", title: "Teleprompter" },
 ];
-
+type Settings = {
+  textSize: number;
+  speed: number;
+  showGuide: boolean;
+  mirrorText: boolean;
+  fullScreen: boolean;
+};
 const DEFAULT_SETTINGS = {
   textSize: 22,
   speed: 120,
@@ -26,8 +32,33 @@ export default function App() {
   const [previousPath, setPreviousPath] = useState("/");
   const [currentScript, setCurrentScript] = useState("");
 
-  const [savedSettings, setSavedSettings] = useState(DEFAULT_SETTINGS);
-  const [draftSettings, setDraftSettings] = useState(DEFAULT_SETTINGS);
+const [savedSettings, setSavedSettings] = useState<Settings>(() => {
+  const storedSettings = localStorage.getItem("teleprompter-settings");
+
+  if (storedSettings) {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  }
+
+  return DEFAULT_SETTINGS;
+});
+
+const [draftSettings, setDraftSettings] = useState<Settings>(() => {
+  const storedSettings = localStorage.getItem("teleprompter-settings");
+
+  if (storedSettings) {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  }
+
+  return DEFAULT_SETTINGS;
+});
 
   useEffect(() => {
     const sync = () => setPath(window.location.pathname);
@@ -47,10 +78,15 @@ export default function App() {
     navigate("/settings");
   };
 
-  const handleSaveSettings = () => {
-    setSavedSettings({ ...draftSettings });
-    navigate(previousPath);
-  };
+ const handleSaveSettings = () => {
+  localStorage.setItem(
+    "teleprompter-settings",
+    JSON.stringify(draftSettings)
+  );
+
+  setSavedSettings({ ...draftSettings });
+  navigate(previousPath);
+};
 
   const handleReset = () => {
     setDraftSettings({ ...DEFAULT_SETTINGS });
