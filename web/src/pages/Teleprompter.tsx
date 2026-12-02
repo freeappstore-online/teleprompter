@@ -202,7 +202,7 @@ export default function Teleprompter({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full overflow-y-auto px-2"
+          className="h-full overflow-y-auto px-5 sm:px-8 lg:px-12"
           style={{
             scrollbarWidth: "none",
             paddingTop: `${verticalPadding}px`,
