@@ -134,7 +134,7 @@ export default function Settings({
             <input
               type="range"
               min="16"
-              max="40"
+              max="60"
               step="1"
               value={textSize}
               onChange={(e) => onTextSizeChange(Number(e.target.value))}
@@ -144,7 +144,7 @@ export default function Settings({
 
             <div className="flex justify-between text-[10px] text-gray-500">
               <span>Small</span>
-              <span>Large</span>
+              <span>Extra Large</span>
             </div>
           </div>
 
