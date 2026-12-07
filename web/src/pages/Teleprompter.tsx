@@ -11,6 +11,7 @@ interface TeleprompterProps {
   mirrorText: boolean;
   fullScreen: boolean;
   onFullScreenChange: (value: boolean) => void;
+  isLight: boolean;
 }
 
 export default function Teleprompter({
@@ -23,6 +24,7 @@ export default function Teleprompter({
   mirrorText,
   fullScreen,
   onFullScreenChange,
+  isLight,
 }: TeleprompterProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -31,7 +33,6 @@ export default function Teleprompter({
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionRef = useRef(0);
 
-  // Position the first line inside the reading guide.
   useEffect(() => {
     const container = scrollRef.current;
 
@@ -54,7 +55,6 @@ export default function Teleprompter({
     return () => observer.disconnect();
   }, [textSize, fullScreen]);
 
-  // Reset when a new script is loaded.
   useEffect(() => {
     setIsPlaying(false);
     setProgress(0);
@@ -65,7 +65,6 @@ export default function Teleprompter({
     }
   }, [script]);
 
-  // Automatically scroll the script.
   useEffect(() => {
     if (!isPlaying) return;
 
@@ -76,7 +75,6 @@ export default function Teleprompter({
     let animationFrame = 0;
     let previousTime = 0;
 
-    // Keep fractional movement instead of losing it between frames.
     scrollPositionRef.current = container.scrollTop;
 
     const scroll = (time: number) => {
@@ -118,7 +116,6 @@ export default function Teleprompter({
     return () => cancelAnimationFrame(animationFrame);
   }, [isPlaying, speed]);
 
-  // Calculate reading progress.
   const handleScroll = () => {
     const container = scrollRef.current;
 
@@ -140,7 +137,6 @@ export default function Teleprompter({
     );
   };
 
-  // Restart the script.
   const handleReset = () => {
     setIsPlaying(false);
     scrollPositionRef.current = 0;
@@ -154,7 +150,11 @@ export default function Teleprompter({
 
   return (
     <main
-      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#111217] text-white"
+      className={`relative flex h-full min-h-0 flex-col overflow-hidden ${
+        isLight
+          ? "bg-[#F4F1F8] text-[#302B38]"
+          : "bg-[#111217] text-white"
+      }`}
     >
       {/* Header */}
       {!fullScreen && (
@@ -162,7 +162,11 @@ export default function Teleprompter({
           <button
             onClick={onClose}
             aria-label="Close teleprompter"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+            className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+              isLight
+                ? "bg-[#E9E3F0] text-[#76658F] hover:bg-[#DED5E9]"
+                : "bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+            }`}
           >
             ×
           </button>
@@ -172,7 +176,9 @@ export default function Teleprompter({
               Your script
             </h1>
 
-            <p className="text-[9px] text-gray-500">
+            <p className={`text-[9px] ${
+              isLight ? "text-[#817989]" : "text-gray-500"
+            }`}>
               {isPlaying ? "● Playing" : "● Ready"}
             </p>
           </div>
@@ -180,7 +186,11 @@ export default function Teleprompter({
           <button
             onClick={onSettings}
             aria-label="Open settings"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+            className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+              isLight
+                ? "bg-[#E9E3F0] text-[#76658F] hover:bg-[#DED5E9]"
+                : "bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+            }`}
           >
             ⚙
           </button>
@@ -191,7 +201,11 @@ export default function Teleprompter({
       {fullScreen && (
         <button
           onClick={() => onFullScreenChange(false)}
-          className="absolute right-3 top-3 z-20 rounded-lg bg-[#292b34]/90 px-3 py-2 text-xs text-white"
+          className={`absolute right-3 top-3 z-20 rounded-lg px-3 py-2 text-xs ${
+            isLight
+              ? "bg-[#E9E3F0]/95 text-[#514A5B]"
+              : "bg-[#292b34]/90 text-white"
+          }`}
         >
           Exit Full Screen
         </button>
@@ -210,7 +224,9 @@ export default function Teleprompter({
           }}
         >
           <p
-            className="whitespace-pre-wrap text-gray-400"
+            className={`whitespace-pre-wrap ${
+              isLight ? "text-[#38323F]" : "text-gray-400"
+            }`}
             style={{
               fontSize: `${textSize}px`,
               lineHeight: 1.55,
@@ -225,25 +241,43 @@ export default function Teleprompter({
 
         {/* Reading Guide */}
         {showGuide && (
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-l-[3px] border-[#a58af0] bg-[#a58af0]/15 px-3 py-3">
+          <div
+            className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-l-[3px] px-3 py-3 ${
+              isLight
+                ? "border-[#A99AB9] bg-[#DCD3E5]/35"
+                : "border-[#a58af0] bg-[#a58af0]/15"
+            }`}
+          >
             <div className="h-16" />
           </div>
         )}
       </section>
 
-      {/* Playback Controls - visible in both modes */}
-      <footer className="shrink-0 bg-[#191a21] px-3 pb-4 pt-3">
-        <div className="mb-3 flex items-center justify-between text-[10px] text-gray-400">
+      {/* Playback Controls */}
+      <footer
+        className={`shrink-0 px-3 pb-4 pt-3 ${
+          isLight ? "bg-[#EAE5EF]" : "bg-[#191a21]"
+        }`}
+      >
+        <div className={`mb-3 flex items-center justify-between text-[10px] ${
+          isLight ? "text-[#817989]" : "text-gray-500"
+        }`}>
           <span>Script progress</span>
-          <span className="text-[#b69aff]">
+          <span className={isLight ? "text-[#76658F]" : "text-[#9b7ce5]"}>
             {progress}%
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div className="mb-4 h-[2px] overflow-hidden rounded-full bg-[#383641]">
+        <div
+          className={`mb-4 h-[2px] overflow-hidden rounded-full ${
+            isLight ? "bg-[#D5CCDE]" : "bg-[#383641]"
+          }`}
+        >
           <div
-            className="h-full rounded-full bg-[#a58af0] transition-all"
+            className={`h-full rounded-full transition-all ${
+              isLight ? "bg-[#89779F]" : "bg-[#a58af0]"
+            }`}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -253,7 +287,11 @@ export default function Teleprompter({
           <button
             onClick={handleReset}
             aria-label="Restart script"
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#292b34] text-gray-300 hover:bg-[#383a45]"
+            className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+              isLight
+                ? "bg-[#DDD5E6] text-[#665B72] hover:bg-[#D2C8DD]"
+                : "bg-[#292b34] text-gray-300 hover:bg-[#383a45]"
+            }`}
           >
             ↻
           </button>
@@ -261,7 +299,11 @@ export default function Teleprompter({
           <button
             onClick={() => setIsPlaying(!isPlaying)}
             disabled={!script.trim()}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#a58af0] text-sm font-medium text-[#171321] hover:bg-[#b69df9] disabled:opacity-40"
+            className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium disabled:opacity-40 ${
+              isLight
+                ? "bg-[#76658F] text-white hover:bg-[#68577F]"
+                : "bg-[#a58af0] text-[#171321] hover:bg-[#b69df9]"
+            }`}
           >
             {isPlaying
               ? "Ⅱ  Pause"
@@ -269,7 +311,9 @@ export default function Teleprompter({
           </button>
         </div>
 
-        <p className="mt-3 text-center text-[10px] text-gray-400">
+        <p className={`mt-3 text-center text-[10px] ${
+          isLight ? "text-[#817989]" : "text-gray-500"
+        }`}>
           ◴ {speed} words / min
         </p>
       </footer>

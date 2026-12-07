@@ -4,9 +4,10 @@ import { useState } from "react";
 interface HomeProps {
   onStart: (script: string) => void;
   onSettings: () => void;
+  isLight: boolean;
 }
 
-export default function Home({ onStart, onSettings }: HomeProps) {
+export default function Home({ onStart, onSettings, isLight }: HomeProps) {
   const [script, setScript] = useState("");
 
   const wordCount = script.trim()
@@ -27,13 +28,23 @@ export default function Home({ onStart, onSettings }: HomeProps) {
   };
 
   return (
-    <main className="flex h-full min-h-0 flex-col overflow-hidden bg-[#111217] px-5 py-3 text-white">
+    <main
+      className={`flex h-full min-h-0 flex-col overflow-hidden px-5 py-3 ${
+        isLight
+          ? "bg-[#F4F1F8] text-[#302B38]"
+          : "bg-[#111217] text-white"
+      }`}
+    >
       <div className="mx-auto flex w-full max-w-md min-h-0 flex-1 flex-col">
 
         {/* App Header */}
         <header className="mb-4 flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#29233f] text-[#a78bfa]">
+            <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+              isLight
+                ? "bg-[#E9E3F0] text-[#76658F]"
+                : "bg-[#29233f] text-[#a78bfa]"
+            }`}>
               ☰
             </div>
             <span className="text-sm font-medium">Teleprompter</span>
@@ -42,7 +53,11 @@ export default function Home({ onStart, onSettings }: HomeProps) {
           <button
             onClick={onSettings}
             aria-label="Open settings"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#20212a] text-lg text-gray-300 hover:bg-[#30303d]"
+            className={`flex h-9 w-9 items-center justify-center rounded-lg text-lg transition ${
+              isLight
+                ? "bg-[#E9E3F0] text-[#76658F] hover:bg-[#DED5E9]"
+                : "bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+            }`}
           >
             ⚙
           </button>
@@ -54,7 +69,9 @@ export default function Home({ onStart, onSettings }: HomeProps) {
             Ready to record?
           </h1>
 
-          <p className="text-xs leading-relaxed text-gray-400">
+          <p className={`text-xs leading-relaxed ${
+            isLight ? "text-[#716B79]" : "text-gray-400"
+          }`}>
             Find your words. Set your pace.
             <br />
             Speak with confidence.
@@ -63,38 +80,61 @@ export default function Home({ onStart, onSettings }: HomeProps) {
 
         {/* Script Label */}
         <div className="mb-2 flex shrink-0 items-center justify-between">
-          <label htmlFor="script" className="text-xs font-medium text-gray-200">
+          <label
+            htmlFor="script"
+            className={`text-xs font-medium ${
+              isLight ? "text-[#514A5B]" : "text-gray-200"
+            }`}
+          >
             Your script
           </label>
 
           <button
             onClick={() => setScript("")}
             disabled={!script}
-            className="text-[11px] text-gray-500 transition hover:text-white disabled:opacity-40"
+            className={`text-[11px] transition disabled:opacity-40 ${
+              isLight
+                ? "text-[#766E80] hover:text-[#302B38]"
+                : "text-gray-500 hover:text-white"
+            }`}
           >
             Clear script
           </button>
         </div>
 
         {/* Script Editor */}
-        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-[#292b34] bg-[#1d2028] p-3">
+        <div className={`flex min-h-0 flex-1 flex-col rounded-xl border p-3 ${
+          isLight
+            ? "border-[#DDD5E6] bg-[#FBF9FC]"
+            : "border-[#292b34] bg-[#1d2028]"
+        }`}>
           <textarea
             id="script"
             value={script}
             onChange={(event) => setScript(event.target.value)}
             placeholder="Write or paste your script here..."
-            className="min-h-0 w-full flex-1 resize-none bg-transparent text-sm leading-relaxed text-gray-200 outline-none placeholder:text-gray-500"
+            className={`min-h-0 w-full flex-1 resize-none bg-transparent text-sm leading-relaxed outline-none ${
+              isLight
+                ? "text-[#38323F] placeholder:text-[#A39BAA]"
+                : "text-gray-200 placeholder:text-gray-500"
+            }`}
           />
 
           {!script && (
-            <div className="shrink-0 pt-2 text-[11px] leading-relaxed text-gray-500">
+            <div className={`shrink-0 pt-2 text-[11px] leading-relaxed ${
+              isLight ? "text-[#817989]" : "text-gray-500"
+            }`}>
               An opening line, a big idea, or your next story.
               <br />
               This is your space.
 
               <button
                 onClick={handlePaste}
-                className="mt-3 block rounded-md border border-[#39304f] px-2 py-1 text-[10px] text-[#b69aff] hover:bg-[#29233f]"
+                className={`mt-3 block rounded-md border px-2 py-1 text-[10px] transition ${
+                  isLight
+                    ? "border-[#D6CCDF] text-[#76658F] hover:bg-[#EEE8F3]"
+                    : "border-[#39304f] text-[#b69aff] hover:bg-[#29233f]"
+                }`}
               >
                 ▢ Paste text
               </button>
@@ -103,7 +143,9 @@ export default function Home({ onStart, onSettings }: HomeProps) {
         </div>
 
         {/* Word and Character Count */}
-        <div className="my-2 flex shrink-0 justify-between text-[10px] text-gray-500">
+        <div className={`my-2 flex shrink-0 justify-between text-[10px] ${
+          isLight ? "text-[#817989]" : "text-gray-500"
+        }`}>
           <span>{wordCount} words</span>
           <span>{characterCount} characters</span>
         </div>
@@ -113,13 +155,19 @@ export default function Home({ onStart, onSettings }: HomeProps) {
           <button
             onClick={() => onStart(script)}
             disabled={!script.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#a58af0] py-3 text-sm font-medium text-[#171321] transition hover:bg-[#b69df9] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${
+              isLight
+                ? "bg-[#76658F] text-white hover:bg-[#68577F]"
+                : "bg-[#a58af0] text-[#171321] hover:bg-[#b69df9]"
+            }`}
           >
             <span>▷</span>
             Start Teleprompter
           </button>
 
-          <p className="mt-2 text-center text-[10px] text-gray-500">
+          <p className={`mt-2 text-center text-[10px] ${
+            isLight ? "text-[#817989]" : "text-gray-500"
+          }`}>
             Add a script to begin your next take.
           </p>
         </div>

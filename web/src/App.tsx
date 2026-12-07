@@ -12,6 +12,7 @@ export const fas = initApp({ appId: "teleprompter" });
 const NAV: NavItem[] = [
   { label: "Home", href: "/", title: "Teleprompter" },
 ];
+
 type Settings = {
   textSize: number;
   speed: number;
@@ -19,7 +20,8 @@ type Settings = {
   mirrorText: boolean;
   fullScreen: boolean;
 };
-const DEFAULT_SETTINGS = {
+
+const DEFAULT_SETTINGS: Settings = {
   textSize: 22,
   speed: 120,
   showGuide: true,
@@ -27,38 +29,44 @@ const DEFAULT_SETTINGS = {
   fullScreen: false,
 };
 
+const getSavedTheme = () =>
+  localStorage.getItem("teleprompter-theme") === "light";
+
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
   const [previousPath, setPreviousPath] = useState("/");
   const [currentScript, setCurrentScript] = useState("");
 
-const [savedSettings, setSavedSettings] = useState<Settings>(() => {
-  const storedSettings = localStorage.getItem("teleprompter-settings");
+  const [isLight, setIsLight] = useState(getSavedTheme);
+  const [draftIsLight, setDraftIsLight] = useState(getSavedTheme);
 
-  if (storedSettings) {
-    try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
-    } catch {
-      return DEFAULT_SETTINGS;
+  const [savedSettings, setSavedSettings] = useState<Settings>(() => {
+    const storedSettings = localStorage.getItem("teleprompter-settings");
+
+    if (storedSettings) {
+      try {
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+      } catch {
+        return DEFAULT_SETTINGS;
+      }
     }
-  }
 
-  return DEFAULT_SETTINGS;
-});
+    return DEFAULT_SETTINGS;
+  });
 
-const [draftSettings, setDraftSettings] = useState<Settings>(() => {
-  const storedSettings = localStorage.getItem("teleprompter-settings");
+  const [draftSettings, setDraftSettings] = useState<Settings>(() => {
+    const storedSettings = localStorage.getItem("teleprompter-settings");
 
-  if (storedSettings) {
-    try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
-    } catch {
-      return DEFAULT_SETTINGS;
+    if (storedSettings) {
+      try {
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+      } catch {
+        return DEFAULT_SETTINGS;
+      }
     }
-  }
 
-  return DEFAULT_SETTINGS;
-});
+    return DEFAULT_SETTINGS;
+  });
 
   useEffect(() => {
     const sync = () => setPath(window.location.pathname);
@@ -75,21 +83,30 @@ const [draftSettings, setDraftSettings] = useState<Settings>(() => {
   const handleOpenSettings = () => {
     setPreviousPath(path);
     setDraftSettings({ ...savedSettings });
+    setDraftIsLight(isLight);
     navigate("/settings");
   };
 
- const handleSaveSettings = () => {
-  localStorage.setItem(
-    "teleprompter-settings",
-    JSON.stringify(draftSettings)
-  );
+  const handleSaveSettings = () => {
+    localStorage.setItem(
+      "teleprompter-settings",
+      JSON.stringify(draftSettings)
+    );
 
-  setSavedSettings({ ...draftSettings });
-  navigate(previousPath);
-};
+    localStorage.setItem(
+      "teleprompter-theme",
+      draftIsLight ? "light" : "dark"
+    );
+
+    setSavedSettings({ ...draftSettings });
+    setIsLight(draftIsLight);
+
+    navigate(previousPath);
+  };
 
   const handleReset = () => {
     setDraftSettings({ ...DEFAULT_SETTINGS });
+    setDraftIsLight(false);
   };
 
   const handleStart = (script: string) => {
@@ -102,7 +119,8 @@ const [draftSettings, setDraftSettings] = useState<Settings>(() => {
     draftSettings.speed !== savedSettings.speed ||
     draftSettings.showGuide !== savedSettings.showGuide ||
     draftSettings.mirrorText !== savedSettings.mirrorText ||
-    draftSettings.fullScreen !== savedSettings.fullScreen;
+    draftSettings.fullScreen !== savedSettings.fullScreen ||
+    draftIsLight !== isLight;
 
   return (
     <Shell
@@ -134,6 +152,8 @@ const [draftSettings, setDraftSettings] = useState<Settings>(() => {
             onFullScreenChange={(value) =>
               setDraftSettings((prev) => ({ ...prev, fullScreen: value }))
             }
+            isLight={draftIsLight}
+            onThemeChange={setDraftIsLight}
             hasUnsavedChanges={hasUnsavedChanges}
             onBack={() => navigate(previousPath)}
             onDone={handleSaveSettings}
@@ -155,11 +175,13 @@ const [draftSettings, setDraftSettings] = useState<Settings>(() => {
                 fullScreen: value,
               }))
             }
+            isLight={isLight}
           />
         ) : (
           <Home
             onStart={handleStart}
             onSettings={handleOpenSettings}
+            isLight={isLight}
           />
         )}
       </div>
