@@ -32,41 +32,33 @@ const DEFAULT_SETTINGS: Settings = {
 const getSavedTheme = () =>
   localStorage.getItem("teleprompter-theme") === "light";
 
+const getSavedSettings = (): Settings => {
+  const storedSettings = localStorage.getItem("teleprompter-settings");
+
+  if (storedSettings) {
+    try {
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  }
+
+  return DEFAULT_SETTINGS;
+};
+
+const getSavedScript = () =>
+  localStorage.getItem("teleprompter-script") || "";
+
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
   const [previousPath, setPreviousPath] = useState("/");
-  const [currentScript, setCurrentScript] = useState("");
+  const [currentScript, setCurrentScript] = useState(getSavedScript);
 
   const [isLight, setIsLight] = useState(getSavedTheme);
   const [draftIsLight, setDraftIsLight] = useState(getSavedTheme);
 
-  const [savedSettings, setSavedSettings] = useState<Settings>(() => {
-    const storedSettings = localStorage.getItem("teleprompter-settings");
-
-    if (storedSettings) {
-      try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
-      } catch {
-        return DEFAULT_SETTINGS;
-      }
-    }
-
-    return DEFAULT_SETTINGS;
-  });
-
-  const [draftSettings, setDraftSettings] = useState<Settings>(() => {
-    const storedSettings = localStorage.getItem("teleprompter-settings");
-
-    if (storedSettings) {
-      try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
-      } catch {
-        return DEFAULT_SETTINGS;
-      }
-    }
-
-    return DEFAULT_SETTINGS;
-  });
+  const [savedSettings, setSavedSettings] = useState<Settings>(getSavedSettings);
+  const [draftSettings, setDraftSettings] = useState<Settings>(getSavedSettings);
 
   useEffect(() => {
     const sync = () => setPath(window.location.pathname);
@@ -111,6 +103,7 @@ export default function App() {
 
   const handleStart = (script: string) => {
     setCurrentScript(script);
+    localStorage.setItem("teleprompter-script", script);
     navigate("/teleprompter");
   };
 
@@ -150,7 +143,10 @@ export default function App() {
             }
             fullScreen={draftSettings.fullScreen}
             onFullScreenChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, fullScreen: value }))
+              setDraftSettings((prev) => ({
+                ...prev,
+                fullScreen: value,
+              }))
             }
             isLight={draftIsLight}
             onThemeChange={setDraftIsLight}

@@ -8,7 +8,9 @@ interface HomeProps {
 }
 
 export default function Home({ onStart, onSettings, isLight }: HomeProps) {
-  const [script, setScript] = useState("");
+  const [script, setScript] = useState(
+    () => localStorage.getItem("teleprompter-script") || ""
+  );
 
   const wordCount = script.trim()
     ? script.trim().split(/\s+/).length
@@ -16,11 +18,21 @@ export default function Home({ onStart, onSettings, isLight }: HomeProps) {
 
   const characterCount = script.length;
 
+  const handleScriptChange = (value: string) => {
+    setScript(value);
+    localStorage.setItem("teleprompter-script", value);
+  };
+
+  const handleClear = () => {
+    setScript("");
+    localStorage.removeItem("teleprompter-script");
+  };
+
   const handlePaste = async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
-        setScript((previous) => previous + text);
+        handleScriptChange(script + text);
       }
     } catch {
       alert("Unable to access clipboard. Please paste your text manually.");
@@ -90,7 +102,7 @@ export default function Home({ onStart, onSettings, isLight }: HomeProps) {
           </label>
 
           <button
-            onClick={() => setScript("")}
+            onClick={handleClear}
             disabled={!script}
             className={`text-[11px] transition disabled:opacity-40 ${
               isLight
@@ -111,7 +123,7 @@ export default function Home({ onStart, onSettings, isLight }: HomeProps) {
           <textarea
             id="script"
             value={script}
-            onChange={(event) => setScript(event.target.value)}
+            onChange={(event) => handleScriptChange(event.target.value)}
             placeholder="Write or paste your script here..."
             className={`min-h-0 w-full flex-1 resize-none bg-transparent text-sm leading-relaxed outline-none ${
               isLight
