@@ -9,7 +9,7 @@ interface HomeProps {
 
 export default function Home({ onStart, onSettings, isLight }: HomeProps) {
   const [script, setScript] = useState(
-    () => localStorage.getItem("teleprompter-script") || ""
+    () => sessionStorage.getItem("teleprompter-script") || ""
   );
 
   const wordCount = script.trim()
@@ -20,12 +20,12 @@ export default function Home({ onStart, onSettings, isLight }: HomeProps) {
 
   const handleScriptChange = (value: string) => {
     setScript(value);
-    localStorage.setItem("teleprompter-script", value);
+    sessionStorage.setItem("teleprompter-script", value);
   };
 
   const handleClear = () => {
     setScript("");
-    localStorage.removeItem("teleprompter-script");
+    sessionStorage.removeItem("teleprompter-script");
   };
 
   const handlePaste = async () => {

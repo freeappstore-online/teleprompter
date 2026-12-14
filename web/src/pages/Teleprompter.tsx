@@ -6,7 +6,11 @@ interface TeleprompterProps {
   onClose: () => void;
   onSettings: () => void;
   textSize: number;
+  onTextSizeChange: (value: number) => void;
   speed: number;
+  onSpeedChange: (value: number) => void;
+  margin: number;
+  onMarginChange: (value: number) => void;
   showGuide: boolean;
   mirrorText: boolean;
   fullScreen: boolean;
@@ -19,7 +23,11 @@ export default function Teleprompter({
   onClose,
   onSettings,
   textSize,
+  onTextSizeChange,
   speed,
+  onSpeedChange,
+  margin,
+  onMarginChange,
   showGuide,
   mirrorText,
   fullScreen,
@@ -35,16 +43,12 @@ export default function Teleprompter({
 
   useEffect(() => {
     const container = scrollRef.current;
-
     if (!container) return;
 
     const updatePadding = () => {
       const height = container.clientHeight;
       const lineHeight = textSize * 1.55;
-
-      setVerticalPadding(
-        Math.max(0, (height - lineHeight) / 2)
-      );
+      setVerticalPadding(Math.max(0, (height - lineHeight) / 2));
     };
 
     updatePadding();
@@ -69,7 +73,6 @@ export default function Teleprompter({
     if (!isPlaying) return;
 
     const container = scrollRef.current;
-
     if (!container) return;
 
     let animationFrame = 0;
@@ -79,14 +82,11 @@ export default function Teleprompter({
 
     const scroll = (time: number) => {
       const elapsed =
-        previousTime === 0
-          ? 0
-          : Math.min(time - previousTime, 100);
+        previousTime === 0 ? 0 : Math.min(time - previousTime, 100);
 
       previousTime = time;
 
-      const maxScroll =
-        container.scrollHeight - container.clientHeight;
+      const maxScroll = container.scrollHeight - container.clientHeight;
 
       if (maxScroll <= 0) {
         setIsPlaying(false);
@@ -118,23 +118,18 @@ export default function Teleprompter({
 
   const handleScroll = () => {
     const container = scrollRef.current;
-
     if (!container) return;
 
-    const maxScroll =
-      container.scrollHeight - container.clientHeight;
+    const maxScroll = container.scrollHeight - container.clientHeight;
 
     if (maxScroll <= 0) {
       setProgress(0);
       return;
     }
 
-    const percentage =
-      (container.scrollTop / maxScroll) * 100;
+    const percentage = (container.scrollTop / maxScroll) * 100;
 
-    setProgress(
-      Math.max(0, Math.min(100, Math.round(percentage)))
-    );
+    setProgress(Math.max(0, Math.min(100, Math.round(percentage))));
   };
 
   const handleReset = () => {
@@ -147,6 +142,32 @@ export default function Teleprompter({
 
     setProgress(0);
   };
+
+  const togglePlayback = () => {
+    if (progress >= 100) {
+      handleReset();
+    }
+
+    setIsPlaying((prev) => !prev);
+  };
+
+  const adjustTextSize = (amount: number) => {
+    onTextSizeChange(Math.min(60, Math.max(16, textSize + amount)));
+  };
+
+  const adjustSpeed = (amount: number) => {
+    onSpeedChange(Math.min(300, Math.max(40, speed + amount)));
+  };
+
+  const adjustMargin = (amount: number) => {
+    onMarginChange(Math.min(250, Math.max(0, margin + amount)));
+  };
+
+  const mutedText = isLight ? "text-[#777080]" : "text-gray-400";
+
+  const controlButton = isLight
+    ? "bg-[#EAE5F0] text-[#62576F] hover:bg-[#DED5E9] active:bg-[#D5CBDF]"
+    : "bg-[#292932] text-gray-200 hover:bg-[#393943] active:bg-[#454550]";
 
   return (
     <main
@@ -162,34 +183,22 @@ export default function Teleprompter({
           <button
             onClick={onClose}
             aria-label="Close teleprompter"
-            className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full text-2xl ${
               isLight
-                ? "bg-[#E9E3F0] text-[#76658F] hover:bg-[#DED5E9]"
-                : "bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+                ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                : "text-gray-300 hover:bg-[#25252D]"
             }`}
           >
             ×
           </button>
 
-          <div className="text-center">
-            <h1 className="text-xs font-medium">
-              Your script
-            </h1>
-
-            <p className={`text-[9px] ${
-              isLight ? "text-[#817989]" : "text-gray-500"
-            }`}>
-              {isPlaying ? "● Playing" : "● Ready"}
-            </p>
-          </div>
-
           <button
             onClick={onSettings}
             aria-label="Open settings"
-            className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full text-lg ${
               isLight
-                ? "bg-[#E9E3F0] text-[#76658F] hover:bg-[#DED5E9]"
-                : "bg-[#20212a] text-gray-300 hover:bg-[#30303d]"
+                ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                : "text-gray-300 hover:bg-[#25252D]"
             }`}
           >
             ⚙
@@ -197,18 +206,16 @@ export default function Teleprompter({
         </header>
       )}
 
-      {/* Full Screen Exit */}
+      {/* Full-screen controls */}
       {fullScreen && (
-        <button
-          onClick={() => onFullScreenChange(false)}
-          className={`absolute right-3 top-3 z-20 rounded-lg px-3 py-2 text-xs ${
-            isLight
-              ? "bg-[#E9E3F0]/95 text-[#514A5B]"
-              : "bg-[#292b34]/90 text-white"
-          }`}
-        >
-          Exit Full Screen
-        </button>
+        <div className="absolute right-4 top-4 z-30">
+          <button
+            onClick={() => onFullScreenChange(false)}
+            className="rounded-full bg-[#76658F] px-4 py-2 text-sm text-white shadow-lg"
+          >
+            Exit Full Screen
+          </button>
+        </div>
       )}
 
       {/* Reading Area */}
@@ -216,11 +223,13 @@ export default function Teleprompter({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full overflow-y-auto px-5 sm:px-8 lg:px-12"
+          className="h-full overflow-y-auto"
           style={{
             scrollbarWidth: "none",
             paddingTop: `${verticalPadding}px`,
             paddingBottom: `${verticalPadding}px`,
+            paddingLeft: `${20 + margin}px`,
+            paddingRight: `${20 + margin}px`,
           }}
         >
           <p
@@ -230,92 +239,171 @@ export default function Teleprompter({
             style={{
               fontSize: `${textSize}px`,
               lineHeight: 1.55,
-              transform: mirrorText
-                ? "scaleX(-1)"
-                : "none",
+              transform: mirrorText ? "scaleX(-1)" : "none",
             }}
           >
             {script}
           </p>
         </div>
 
+        
+        
         {/* Reading Guide */}
         {showGuide && (
-          <div
-            className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-l-[3px] px-3 py-3 ${
-              isLight
-                ? "border-[#A99AB9] bg-[#DCD3E5]/35"
-                : "border-[#a58af0] bg-[#a58af0]/15"
-            }`}
-          >
-            <div className="h-16" />
+          <div className="pointer-events-none absolute left-0 right-0 top-1/2 z-10 -translate-y-1/2">
+            <div
+              className={`h-16 ${
+                isLight
+                  ? "bg-[#DCD3E8]/30"
+                  : "bg-[#76658F]/15"
+              }`}
+            />
           </div>
         )}
+
+
       </section>
 
-      {/* Playback Controls */}
+      {/* Footer */}
       <footer
-        className={`shrink-0 px-3 pb-4 pt-3 ${
-          isLight ? "bg-[#EAE5EF]" : "bg-[#191a21]"
+        className={`shrink-0 px-3 pb-3 pt-2 ${
+          isLight ? "bg-[#F4F1F8]" : "bg-[#111217]"
         }`}
       >
-        <div className={`mb-3 flex items-center justify-between text-[10px] ${
-          isLight ? "text-[#817989]" : "text-gray-500"
-        }`}>
-          <span>Script progress</span>
-          <span className={isLight ? "text-[#76658F]" : "text-[#9b7ce5]"}>
-            {progress}%
-          </span>
+        {/* Live Adjustment Controls */}
+        <div className="mb-3 grid grid-cols-3 gap-2">
+          {/* Text Size */}
+          <div className="flex min-w-0 flex-col items-center gap-1">
+            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+              Text Size
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => adjustTextSize(-1)}
+                disabled={textSize <= 16}
+                aria-label="Decrease text size"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                −
+              </button>
+
+              <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
+                {textSize}px
+              </span>
+
+              <button
+                onClick={() => adjustTextSize(1)}
+                disabled={textSize >= 60}
+                aria-label="Increase text size"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {/* Scroll Speed */}
+          <div className="flex min-w-0 flex-col items-center gap-1">
+            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+              Speed
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => adjustSpeed(-10)}
+                disabled={speed <= 40}
+                aria-label="Decrease scroll speed"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                −
+              </button>
+
+              <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums">
+                {speed}
+              </span>
+
+              <button
+                onClick={() => adjustSpeed(10)}
+                disabled={speed >= 300}
+                aria-label="Increase scroll speed"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {/* Text Margins */}
+          <div className="flex min-w-0 flex-col items-center gap-1">
+            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+              Margins
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => adjustMargin(-10)}
+                disabled={margin <= 0}
+                aria-label="Decrease text margins"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                −
+              </button>
+
+              <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
+                {margin}px
+              </span>
+
+              <button
+                onClick={() => adjustMargin(10)}
+                disabled={margin >= 250}
+                aria-label="Increase text margins"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+              >
+                +
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Progress Bar */}
         <div
-          className={`mb-4 h-[2px] overflow-hidden rounded-full ${
-            isLight ? "bg-[#D5CCDE]" : "bg-[#383641]"
+          className={`mb-3 h-1.5 overflow-hidden rounded-full ${
+            isLight ? "bg-[#E3DDEB]" : "bg-[#292932]"
           }`}
         >
           <div
-            className={`h-full rounded-full transition-all ${
-              isLight ? "bg-[#89779F]" : "bg-[#a58af0]"
-            }`}
+            className="h-full rounded-full bg-[#76658F] transition-all"
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        {/* Playback Buttons */}
-        <div className="flex items-center gap-2">
+        {/* Playback Controls */}
+        <div className="flex items-center justify-between">
           <button
             onClick={handleReset}
-            aria-label="Restart script"
-            className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+            aria-label="Reset teleprompter"
+            className={`rounded-lg px-3 py-2 text-sm ${
               isLight
-                ? "bg-[#DDD5E6] text-[#665B72] hover:bg-[#D2C8DD]"
-                : "bg-[#292b34] text-gray-300 hover:bg-[#383a45]"
+                ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                : "text-gray-300 hover:bg-[#25252D]"
             }`}
           >
-            ↻
+            ↺ Reset
           </button>
 
           <button
-            onClick={() => setIsPlaying(!isPlaying)}
-            disabled={!script.trim()}
-            className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium disabled:opacity-40 ${
-              isLight
-                ? "bg-[#76658F] text-white hover:bg-[#68577F]"
-                : "bg-[#a58af0] text-[#171321] hover:bg-[#b69df9]"
-            }`}
+            onClick={togglePlayback}
+            aria-label={isPlaying ? "Pause" : "Play"}
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-[#76658F] text-xl text-white shadow-md hover:bg-[#68577F]"
           >
-            {isPlaying
-              ? "Ⅱ  Pause"
-              : "▷  " + (progress > 0 ? "Resume" : "Play")}
+            {isPlaying ? "Ⅱ" : "▶"}
           </button>
-        </div>
 
-        <p className={`mt-3 text-center text-[10px] ${
-          isLight ? "text-[#817989]" : "text-gray-500"
-        }`}>
-          ◴ {speed} words / min
-        </p>
+          <p className={`text-sm ${mutedText}`}>
+            ◴ {speed} WPM
+          </p>
+        </div>
       </footer>
     </main>
   );

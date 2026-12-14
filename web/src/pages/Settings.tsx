@@ -6,6 +6,8 @@ interface SettingsProps {
   onTextSizeChange: (value: number) => void;
   speed: number;
   onSpeedChange: (value: number) => void;
+  margin: number;
+  onMarginChange: (value: number) => void;
   showGuide: boolean;
   onShowGuideChange: (value: boolean) => void;
   mirrorText: boolean;
@@ -25,6 +27,8 @@ export default function Settings({
   onTextSizeChange,
   speed,
   onSpeedChange,
+  margin,
+  onMarginChange,
   showGuide,
   onShowGuideChange,
   mirrorText,
@@ -67,14 +71,18 @@ export default function Settings({
   }) => (
     <div className="flex flex-1 items-center justify-between gap-4 py-3">
       <div className="min-w-0">
-        <h3 className={`text-sm font-medium ${
-          isLight ? "text-[#38323F]" : "text-white"
-        }`}>
+        <h3
+          className={`text-sm font-medium ${
+            isLight ? "text-[#38323F]" : "text-white"
+          }`}
+        >
           {label}
         </h3>
-        <p className={`mt-1 text-xs ${
-          isLight ? "text-[#817989]" : "text-gray-500"
-        }`}>
+        <p
+          className={`mt-1 text-xs ${
+            isLight ? "text-[#817989]" : "text-gray-500"
+          }`}
+        >
           {description}
         </p>
       </div>
@@ -86,12 +94,14 @@ export default function Settings({
         onClick={() => onChange(!checked)}
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
           checked
-            ? isLight ? "bg-[#89779F]" : "bg-[#a58af0]"
+            ? isLight
+              ? "bg-[#89779F]"
+              : "bg-[#a58af0]"
             : "bg-[#777783]"
         }`}
       >
         <span
-          className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-transform ${
+          className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition-transform ${
             checked ? "translate-x-5" : "translate-x-0"
           }`}
         />
@@ -99,13 +109,26 @@ export default function Settings({
     </div>
   );
 
-  return (
-    <main className={`relative flex h-full min-h-0 flex-col overflow-hidden px-5 py-3 ${
-      isLight
-        ? "bg-[#F4F1F8] text-[#302B38]"
-        : "bg-[#111217] text-white"
-    }`}>
+  const sliderAccent = isLight
+    ? "accent-[#89779F]"
+    : "accent-[#a58af0]";
 
+  const mutedText = isLight
+    ? "text-[#817989]"
+    : "text-gray-500";
+
+  const valueText = isLight
+    ? "text-[#76658F]"
+    : "text-[#b69aff]";
+
+  return (
+    <main
+      className={`relative flex h-full min-h-0 flex-col overflow-hidden px-5 py-3 ${
+        isLight
+          ? "bg-[#F4F1F8] text-[#302B38]"
+          : "bg-[#111217] text-white"
+      }`}
+    >
       {/* Header */}
       <header className="flex shrink-0 items-center justify-between">
         <button
@@ -125,9 +148,11 @@ export default function Settings({
         <div className="w-9" />
       </header>
 
-      <p className={`mt-2 mb-3 shrink-0 text-center text-xs ${
-        isLight ? "text-[#817989]" : "text-gray-500"
-      }`}>
+      <p
+        className={`mb-3 mt-2 shrink-0 text-center text-xs ${
+          mutedText
+        }`}
+      >
         Customise your teleprompter experience
       </p>
 
@@ -135,12 +160,16 @@ export default function Settings({
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3">
 
         {/* Reading Preferences */}
-        <section className={`shrink-0 rounded-xl p-4 ${
-          isLight ? "bg-[#FBF9FC]" : "bg-[#191a21]"
-        }`}>
-          <h2 className={`mb-4 text-sm font-semibold ${
-            isLight ? "text-[#76658F]" : "text-[#b69aff]"
-          }`}>
+        <section
+          className={`shrink-0 rounded-xl p-4 ${
+            isLight ? "bg-[#FBF9FC]" : "bg-[#191a21]"
+          }`}
+        >
+          <h2
+            className={`mb-4 text-sm font-semibold ${
+              valueText
+            }`}
+          >
             Reading Preferences
           </h2>
 
@@ -149,16 +178,12 @@ export default function Settings({
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-medium">Text Size</h3>
-                <p className={`mt-1 text-xs ${
-                  isLight ? "text-[#817989]" : "text-gray-500"
-                }`}>
+                <p className={`mt-1 text-xs ${mutedText}`}>
                   Adjust the script text size
                 </p>
               </div>
 
-              <span className={`shrink-0 text-sm ${
-                isLight ? "text-[#76658F]" : "text-[#b69aff]"
-              }`}>
+              <span className={`shrink-0 text-sm ${valueText}`}>
                 {textSize}px
               </span>
             </div>
@@ -169,36 +194,30 @@ export default function Settings({
               max="60"
               step="1"
               value={textSize}
-              onChange={(e) => onTextSizeChange(Number(e.target.value))}
+              onChange={(e) =>
+                onTextSizeChange(Number(e.target.value))
+              }
               aria-label="Text size"
-              className={`w-full cursor-pointer ${
-                isLight ? "accent-[#89779F]" : "accent-[#a58af0]"
-              }`}
+              className={`w-full cursor-pointer ${sliderAccent}`}
             />
 
-            <div className={`flex justify-between text-[10px] ${
-              isLight ? "text-[#817989]" : "text-gray-500"
-            }`}>
+            <div className={`flex justify-between text-[10px] ${mutedText}`}>
               <span>Small</span>
               <span>Extra Large</span>
             </div>
           </div>
 
           {/* Scroll Speed */}
-          <div>
+          <div className="mb-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-medium">Scroll Speed</h3>
-                <p className={`mt-1 text-xs ${
-                  isLight ? "text-[#817989]" : "text-gray-500"
-                }`}>
+                <p className={`mt-1 text-xs ${mutedText}`}>
                   Control automatic scrolling speed
                 </p>
               </div>
 
-              <span className={`shrink-0 text-sm ${
-                isLight ? "text-[#76658F]" : "text-[#b69aff]"
-              }`}>
+              <span className={`shrink-0 text-sm ${valueText}`}>
                 {speed} WPM
               </span>
             </div>
@@ -209,30 +228,63 @@ export default function Settings({
               max="300"
               step="10"
               value={speed}
-              onChange={(e) => onSpeedChange(Number(e.target.value))}
+              onChange={(e) =>
+                onSpeedChange(Number(e.target.value))
+              }
               aria-label="Scroll speed"
-              className={`w-full cursor-pointer ${
-                isLight ? "accent-[#89779F]" : "accent-[#a58af0]"
-              }`}
+              className={`w-full cursor-pointer ${sliderAccent}`}
             />
 
-            <div className={`flex justify-between text-[10px] ${
-              isLight ? "text-[#817989]" : "text-gray-500"
-            }`}>
+            <div className={`flex justify-between text-[10px] ${mutedText}`}>
               <span>Slow</span>
               <span>Fast</span>
+            </div>
+          </div>
+
+          {/* Text Margins */}
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-medium">Text Margins</h3>
+                <p className={`mt-1 text-xs ${mutedText}`}>
+                  Adjust the width of the reading area
+                </p>
+              </div>
+
+              <span className={`shrink-0 text-sm ${valueText}`}>
+                {margin}px
+              </span>
+            </div>
+
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="4"
+              value={margin}
+              onChange={(e) =>
+                onMarginChange(Number(e.target.value))
+              }
+              aria-label="Text margins"
+              className={`w-full cursor-pointer ${sliderAccent}`}
+            />
+
+            <div className={`flex justify-between text-[10px] ${mutedText}`}>
+              <span>Wide</span>
+              <span>Narrow</span>
             </div>
           </div>
         </section>
 
         {/* Display Preferences */}
-        <section className={`flex flex-1 shrink-0 flex-col rounded-xl px-4 ${
-          isLight ? "bg-[#FBF9FC]" : "bg-[#191a21]"
-        }`}>
-
-          <h2 className={`shrink-0 pt-3 text-sm font-semibold ${
-            isLight ? "text-[#76658F]" : "text-[#b69aff]"
-          }`}>
+        <section
+          className={`flex flex-1 shrink-0 flex-col rounded-xl px-4 ${
+            isLight ? "bg-[#FBF9FC]" : "bg-[#191a21]"
+          }`}
+        >
+          <h2
+            className={`shrink-0 pt-3 text-sm font-semibold ${valueText}`}
+          >
             Display Preferences
           </h2>
 
@@ -243,9 +295,11 @@ export default function Settings({
             onChange={onShowGuideChange}
           />
 
-          <div className={`shrink-0 border-t ${
-            isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
-          }`} />
+          <div
+            className={`shrink-0 border-t ${
+              isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
+            }`}
+          />
 
           <Toggle
             label="Mirror Text"
@@ -254,9 +308,11 @@ export default function Settings({
             onChange={onMirrorTextChange}
           />
 
-          <div className={`shrink-0 border-t ${
-            isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
-          }`} />
+          <div
+            className={`shrink-0 border-t ${
+              isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
+            }`}
+          />
 
           <Toggle
             label="Full-Screen Mode"
@@ -265,9 +321,11 @@ export default function Settings({
             onChange={onFullScreenChange}
           />
 
-          <div className={`shrink-0 border-t ${
-            isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
-          }`} />
+          <div
+            className={`shrink-0 border-t ${
+              isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
+            }`}
+          />
 
           <Toggle
             label="Light Mode"
@@ -275,16 +333,17 @@ export default function Settings({
             checked={isLight}
             onChange={onThemeChange}
           />
-
         </section>
       </div>
 
       {/* Fixed Bottom Buttons */}
-      <div className={`shrink-0 border-t pt-2 ${
-        isLight
-          ? "border-[#DED5E9] bg-[#F4F1F8]"
-          : "border-[#292b34] bg-[#111217]"
-      }`}>
+      <div
+        className={`shrink-0 border-t pt-2 ${
+          isLight
+            ? "border-[#DED5E9] bg-[#F4F1F8]"
+            : "border-[#292b34] bg-[#111217]"
+        }`}
+      >
         <button
           onClick={onReset}
           className={`w-full py-2 text-center text-sm ${
@@ -328,9 +387,7 @@ export default function Settings({
               Unsaved Changes
             </h2>
 
-            <p className={`mt-2 text-sm leading-relaxed ${
-              isLight ? "text-[#817989]" : "text-gray-400"
-            }`}>
+            <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>
               You have unsaved changes. Are you sure you want to leave
               without saving?
             </p>

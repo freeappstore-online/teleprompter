@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
 type Settings = {
   textSize: number;
   speed: number;
+  margin: number;
   showGuide: boolean;
   mirrorText: boolean;
   fullScreen: boolean;
@@ -24,6 +25,7 @@ type Settings = {
 const DEFAULT_SETTINGS: Settings = {
   textSize: 22,
   speed: 120,
+  margin: 0,
   showGuide: true,
   mirrorText: false,
   fullScreen: false,
@@ -47,7 +49,7 @@ const getSavedSettings = (): Settings => {
 };
 
 const getSavedScript = () =>
-  localStorage.getItem("teleprompter-script") || "";
+  sessionStorage.getItem("teleprompter-script") || "";
 
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
@@ -57,8 +59,10 @@ export default function App() {
   const [isLight, setIsLight] = useState(getSavedTheme);
   const [draftIsLight, setDraftIsLight] = useState(getSavedTheme);
 
-  const [savedSettings, setSavedSettings] = useState<Settings>(getSavedSettings);
-  const [draftSettings, setDraftSettings] = useState<Settings>(getSavedSettings);
+  const [savedSettings, setSavedSettings] =
+    useState<Settings>(getSavedSettings);
+  const [draftSettings, setDraftSettings] =
+    useState<Settings>(getSavedSettings);
 
   useEffect(() => {
     const sync = () => setPath(window.location.pathname);
@@ -70,6 +74,16 @@ export default function App() {
   const navigate = (href: string) => {
     window.history.pushState(null, "", href);
     setPath(window.location.pathname);
+  };
+
+  const updateSetting = (key: keyof Settings, value: number | boolean) => {
+    setSavedSettings((prev) => {
+      const updated = { ...prev, [key]: value };
+      localStorage.setItem("teleprompter-settings", JSON.stringify(updated));
+      return updated;
+    });
+
+    setDraftSettings((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleOpenSettings = () => {
@@ -103,13 +117,14 @@ export default function App() {
 
   const handleStart = (script: string) => {
     setCurrentScript(script);
-    localStorage.setItem("teleprompter-script", script);
+    sessionStorage.setItem("teleprompter-script", script);
     navigate("/teleprompter");
   };
 
   const hasUnsavedChanges =
     draftSettings.textSize !== savedSettings.textSize ||
     draftSettings.speed !== savedSettings.speed ||
+    draftSettings.margin !== savedSettings.margin ||
     draftSettings.showGuide !== savedSettings.showGuide ||
     draftSettings.mirrorText !== savedSettings.mirrorText ||
     draftSettings.fullScreen !== savedSettings.fullScreen ||
@@ -132,6 +147,10 @@ export default function App() {
             speed={draftSettings.speed}
             onSpeedChange={(value) =>
               setDraftSettings((prev) => ({ ...prev, speed: value }))
+            }
+            margin={draftSettings.margin}
+            onMarginChange={(value) =>
+              setDraftSettings((prev) => ({ ...prev, margin: value }))
             }
             showGuide={draftSettings.showGuide}
             onShowGuideChange={(value) =>
@@ -161,15 +180,16 @@ export default function App() {
             onClose={() => navigate("/")}
             onSettings={handleOpenSettings}
             textSize={savedSettings.textSize}
+            onTextSizeChange={(value) => updateSetting("textSize", value)}
             speed={savedSettings.speed}
+            onSpeedChange={(value) => updateSetting("speed", value)}
+            margin={savedSettings.margin}
+            onMarginChange={(value) => updateSetting("margin", value)}
             showGuide={savedSettings.showGuide}
             mirrorText={savedSettings.mirrorText}
             fullScreen={savedSettings.fullScreen}
             onFullScreenChange={(value) =>
-              setSavedSettings((prev) => ({
-                ...prev,
-                fullScreen: value,
-              }))
+              updateSetting("fullScreen", value)
             }
             isLight={isLight}
           />
