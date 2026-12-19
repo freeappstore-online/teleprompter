@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 
 interface TeleprompterProps {
@@ -38,6 +37,8 @@ export default function Teleprompter({
   const [progress, setProgress] = useState(0);
   const [verticalPadding, setVerticalPadding] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [countdownDuration, setCountdownDuration] = useState(3);
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionRef = useRef(0);
@@ -62,6 +63,7 @@ export default function Teleprompter({
 
   useEffect(() => {
     setIsPlaying(false);
+    setCountdown(null);
     setProgress(0);
     scrollPositionRef.current = 0;
 
@@ -70,6 +72,26 @@ export default function Teleprompter({
     }
   }, [script]);
 
+  // Countdown before playback starts
+  useEffect(() => {
+    if (countdown === null) return;
+
+    if (countdown === 0) {
+      setCountdown(null);
+      setIsPlaying(true);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setCountdown((current) =>
+        current === null ? null : current - 1
+      );
+    }, 1000);
+
+    return () => window.clearTimeout(timeout);
+  }, [countdown]);
+
+  // Automatic scrolling
   useEffect(() => {
     if (!isPlaying) return;
 
@@ -135,6 +157,7 @@ export default function Teleprompter({
 
   const handleReset = () => {
     setIsPlaying(false);
+    setCountdown(null);
     scrollPositionRef.current = 0;
 
     if (scrollRef.current) {
@@ -145,11 +168,27 @@ export default function Teleprompter({
   };
 
   const togglePlayback = () => {
+    if (countdown !== null) {
+      setCountdown(null);
+      return;
+    }
+
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+
     if (progress >= 100) {
       handleReset();
     }
 
-    setIsPlaying((prev) => !prev);
+    if (progress > 0 && progress < 100) {
+      setIsPlaying(true);
+    } else if (countdownDuration === 0) {
+      setIsPlaying(true);
+    } else {
+      setCountdown(countdownDuration);
+    }
   };
 
   const adjustTextSize = (amount: number) => {
@@ -235,6 +274,8 @@ export default function Teleprompter({
     progress,
     textSize,
     speed,
+    countdown,
+    countdownDuration,
   ]);
 
   const mutedText = isLight ? "text-[#777080]" : "text-gray-400";
@@ -292,12 +333,16 @@ export default function Teleprompter({
                   }`}
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold">Keyboard Shortcuts</h3>
+                    <h3 className="text-sm font-semibold">
+                      Keyboard Shortcuts
+                    </h3>
                     <button
                       onClick={() => setShowShortcuts(false)}
                       aria-label="Close keyboard shortcuts"
                       className={`rounded px-2 py-1 text-sm ${
-                        isLight ? "hover:bg-[#EAE5F0]" : "hover:bg-[#292932]"
+                        isLight
+                          ? "hover:bg-[#EAE5F0]"
+                          : "hover:bg-[#292932]"
                       }`}
                     >
                       ×
@@ -313,7 +358,10 @@ export default function Teleprompter({
                       ["R", "Reset script"],
                       ["Esc", "Exit full screen"],
                     ].map(([key, action]) => (
-                      <div key={key} className="flex items-center justify-between gap-3">
+                      <div
+                        key={key}
+                        className="flex items-center justify-between gap-3"
+                      >
                         <span className="font-medium">{action}</span>
                         <kbd
                           className={`shrink-0 rounded-md px-2 py-1 font-mono ${
@@ -398,6 +446,26 @@ export default function Teleprompter({
             />
           </div>
         )}
+
+        {/* Countdown Overlay */}
+        {countdown !== null && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
+            <p className="mb-3 text-sm font-medium tracking-wide text-white">
+              GET READY
+            </p>
+
+            <span className="text-7xl font-bold tabular-nums text-white">
+              {countdown}
+            </span>
+
+            <button
+              onClick={() => setCountdown(null)}
+              className="mt-6 rounded-full border border-white/50 px-5 py-2 text-sm font-medium text-white hover:bg-white/10"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Footer */}
@@ -410,7 +478,9 @@ export default function Teleprompter({
         <div className="mb-3 grid grid-cols-3 gap-2">
           {/* Text Size */}
           <div className="flex min-w-0 flex-col items-center gap-1">
-            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+            <span
+              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+            >
               Text Size
             </span>
 
@@ -441,7 +511,9 @@ export default function Teleprompter({
 
           {/* Scroll Speed */}
           <div className="flex min-w-0 flex-col items-center gap-1">
-            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+            <span
+              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+            >
               Speed
             </span>
 
@@ -472,7 +544,9 @@ export default function Teleprompter({
 
           {/* Text Margins */}
           <div className="flex min-w-0 flex-col items-center gap-1">
-            <span className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}>
+            <span
+              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+            >
               Margins
             </span>
 
@@ -514,6 +588,45 @@ export default function Teleprompter({
           />
         </div>
 
+        {/* Countdown Duration */}
+        <div className="mb-3 flex items-center justify-center gap-3">
+          <span className={`text-xs ${mutedText}`}>Countdown</span>
+
+          <div
+            className={`flex items-center gap-1 rounded-full p-1 ${
+              isLight ? "bg-[#EAE5F0]" : "bg-[#292932]"
+            }`}
+          >
+            {[
+              { label: "None", value: 0 },
+              { label: "3s", value: 3 },
+              { label: "5s", value: 5 },
+              { label: "10s", value: 10 },
+            ].map((option) => (
+              <button
+                key={option.value}
+                onClick={() => setCountdownDuration(option.value)}
+                disabled={isPlaying || countdown !== null}
+                aria-label={
+                  option.value === 0
+                    ? "No countdown"
+                    : `${option.value} second countdown`
+                }
+                aria-pressed={countdownDuration === option.value}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                  countdownDuration === option.value
+                    ? "bg-[#76658F] text-white"
+                    : isLight
+                      ? "text-[#62576F] hover:bg-[#DED5E9]"
+                      : "text-gray-300 hover:bg-[#393943]"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Playback Controls */}
         <div className="flex items-center justify-between">
           <button
@@ -530,7 +643,13 @@ export default function Teleprompter({
 
           <button
             onClick={togglePlayback}
-            aria-label={isPlaying ? "Pause" : "Play"}
+            aria-label={
+              isPlaying
+                ? "Pause"
+                : countdown !== null
+                  ? "Cancel countdown"
+                  : "Play"
+            }
             className="flex h-12 w-12 items-center justify-center rounded-full bg-[#76658F] text-xl text-white shadow-md hover:bg-[#68577F]"
           >
             {isPlaying ? "Ⅱ" : "▶"}
