@@ -37,6 +37,7 @@ export default function Teleprompter({
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [verticalPadding, setVerticalPadding] = useState(0);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionRef = useRef(0);
@@ -265,17 +266,83 @@ export default function Teleprompter({
             ×
           </button>
 
-          <button
-            onClick={onSettings}
-            aria-label="Open settings"
-            className={`flex h-9 w-9 items-center justify-center rounded-full text-lg ${
-              isLight
-                ? "text-[#62576F] hover:bg-[#EAE5F0]"
-                : "text-gray-300 hover:bg-[#25252D]"
-            }`}
-          >
-            ⚙
-          </button>
+          <div className="flex items-center gap-1">
+            {/* Keyboard shortcuts help - desktop only */}
+            <div className="relative hidden sm:block">
+              <button
+                onClick={() => setShowShortcuts((prev) => !prev)}
+                aria-label="Show keyboard shortcuts"
+                aria-expanded={showShortcuts}
+                className={`flex h-9 items-center gap-1 rounded-full px-2 text-sm ${
+                  isLight
+                    ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                    : "text-gray-300 hover:bg-[#25252D]"
+                }`}
+              >
+                <span aria-hidden="true">⌨</span>
+                <span className="text-xs font-semibold">?</span>
+              </button>
+
+              {showShortcuts && (
+                <div
+                  className={`absolute right-0 top-11 z-40 w-64 rounded-xl border p-3 shadow-xl ${
+                    isLight
+                      ? "border-[#DED5E9] bg-white text-[#302B38]"
+                      : "border-[#393943] bg-[#1D1D25] text-white"
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold">Keyboard Shortcuts</h3>
+                    <button
+                      onClick={() => setShowShortcuts(false)}
+                      aria-label="Close keyboard shortcuts"
+                      className={`rounded px-2 py-1 text-sm ${
+                        isLight ? "hover:bg-[#EAE5F0]" : "hover:bg-[#292932]"
+                      }`}
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    {[
+                      ["Space", "Play / Pause"],
+                      ["↑ / ↓", "Adjust scrolling speed"],
+                      ["+ / =", "Increase text size"],
+                      ["−", "Decrease text size"],
+                      ["R", "Reset script"],
+                      ["Esc", "Exit full screen"],
+                    ].map(([key, action]) => (
+                      <div key={key} className="flex items-center justify-between gap-3">
+                        <span className="font-medium">{action}</span>
+                        <kbd
+                          className={`shrink-0 rounded-md px-2 py-1 font-mono ${
+                            isLight
+                              ? "bg-[#F0ECF4] text-[#62576F]"
+                              : "bg-[#30303A] text-gray-200"
+                          }`}
+                        >
+                          {key}
+                        </kbd>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={onSettings}
+              aria-label="Open settings"
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-lg ${
+                isLight
+                  ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                  : "text-gray-300 hover:bg-[#25252D]"
+              }`}
+            >
+              ⚙
+            </button>
+          </div>
         </header>
       )}
 
