@@ -163,6 +163,79 @@ export default function Teleprompter({
     onMarginChange(Math.min(250, Math.max(0, margin + amount)));
   };
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+
+      // Don't trigger shortcuts while typing.
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
+
+      switch (event.key) {
+        case " ":
+          event.preventDefault();
+          togglePlayback();
+          break;
+
+        case "ArrowUp":
+          event.preventDefault();
+          adjustSpeed(10);
+          break;
+
+        case "ArrowDown":
+          event.preventDefault();
+          adjustSpeed(-10);
+          break;
+
+        case "+":
+        case "=":
+          event.preventDefault();
+          adjustTextSize(1);
+          break;
+
+        case "-":
+          event.preventDefault();
+          adjustTextSize(-1);
+          break;
+
+        case "r":
+        case "R":
+          event.preventDefault();
+          handleReset();
+          break;
+
+        case "Escape":
+          if (fullScreen) {
+            event.preventDefault();
+            onFullScreenChange(false);
+          }
+          break;
+
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [
+    fullScreen,
+    onFullScreenChange,
+    isPlaying,
+    progress,
+    textSize,
+    speed,
+  ]);
+
   const mutedText = isLight ? "text-[#777080]" : "text-gray-400";
 
   const controlButton = isLight
@@ -246,8 +319,6 @@ export default function Teleprompter({
           </p>
         </div>
 
-        
-        
         {/* Reading Guide */}
         {showGuide && (
           <div className="pointer-events-none absolute left-0 right-0 top-1/2 z-10 -translate-y-1/2">
@@ -260,8 +331,6 @@ export default function Teleprompter({
             />
           </div>
         )}
-
-
       </section>
 
       {/* Footer */}
