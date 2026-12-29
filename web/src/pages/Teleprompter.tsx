@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 
 interface TeleprompterProps {
@@ -283,6 +284,21 @@ export default function Teleprompter({
   const controlButton = isLight
     ? "bg-[#EAE5F0] text-[#62576F] hover:bg-[#DED5E9] active:bg-[#D5CBDF]"
     : "bg-[#292932] text-gray-200 hover:bg-[#393943] active:bg-[#454550]";
+
+  // Estimate the total reading time using the script word count and selected WPM.
+  const wordCount = script.trim()
+    ? script.trim().split(/\s+/).filter(Boolean).length
+    : 0;
+
+  const estimatedReadingMinutes =
+    wordCount > 0 ? Math.max(1, Math.ceil(wordCount / speed)) : 0;
+
+  const estimatedReadingTime =
+    estimatedReadingMinutes >= 60
+      ? `${Math.floor(estimatedReadingMinutes / 60)}h ${
+          estimatedReadingMinutes % 60
+        }m`
+      : `${estimatedReadingMinutes} min`;
 
   return (
     <main
@@ -655,9 +671,17 @@ export default function Teleprompter({
             {isPlaying ? "Ⅱ" : "▶"}
           </button>
 
-          <p className={`text-sm ${mutedText}`}>
-            ◴ {speed} WPM
-          </p>
+          <div className="text-right">
+            <p className={`text-sm ${mutedText}`}>
+              ◴ {speed} WPM
+            </p>
+            <p
+              className={`text-[10px] ${mutedText}`}
+              aria-label={`Estimated total reading time: ${estimatedReadingTime}`}
+            >
+              Est. {estimatedReadingTime}
+            </p>
+          </div>
         </div>
       </footer>
     </main>
