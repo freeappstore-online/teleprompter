@@ -40,9 +40,11 @@ export default function Teleprompter({
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [countdownDuration, setCountdownDuration] = useState(3);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [controlsVisible, setControlsVisible] = useState(true);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionRef = useRef(0);
+  const hideControlsTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -66,12 +68,57 @@ export default function Teleprompter({
     setIsPlaying(false);
     setCountdown(null);
     setProgress(0);
+    setControlsVisible(true);
     scrollPositionRef.current = 0;
 
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
   }, [script]);
+
+  // Auto-hide controls after 3 seconds of inactivity during playback.
+  useEffect(() => {
+    if (hideControlsTimeoutRef.current !== null) {
+      window.clearTimeout(hideControlsTimeoutRef.current);
+      hideControlsTimeoutRef.current = null;
+    }
+
+    if (!isPlaying || countdown !== null) {
+      setControlsVisible(true);
+      return;
+    }
+
+    setControlsVisible(true);
+
+    hideControlsTimeoutRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+      hideControlsTimeoutRef.current = null;
+    }, 3000);
+
+    return () => {
+      if (hideControlsTimeoutRef.current !== null) {
+        window.clearTimeout(hideControlsTimeoutRef.current);
+        hideControlsTimeoutRef.current = null;
+      }
+    };
+  }, [isPlaying, countdown]);
+
+  // Show controls again when the user interacts with the screen.
+  const handleUserActivity = () => {
+    setControlsVisible(true);
+
+    if (hideControlsTimeoutRef.current !== null) {
+      window.clearTimeout(hideControlsTimeoutRef.current);
+      hideControlsTimeoutRef.current = null;
+    }
+
+    if (isPlaying && countdown === null) {
+      hideControlsTimeoutRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+        hideControlsTimeoutRef.current = null;
+      }, 3000);
+    }
+  };
 
   // Countdown before playback starts
   useEffect(() => {
@@ -166,6 +213,7 @@ export default function Teleprompter({
     }
 
     setProgress(0);
+    setControlsVisible(true);
   };
 
   const togglePlayback = () => {
@@ -302,6 +350,8 @@ export default function Teleprompter({
 
   return (
     <main
+      onPointerMove={handleUserActivity}
+      onPointerDown={handleUserActivity}
       className={`relative flex h-full min-h-0 flex-col overflow-hidden ${
         isLight
           ? "bg-[#F4F1F8] text-[#302B38]"
@@ -310,7 +360,13 @@ export default function Teleprompter({
     >
       {/* Header */}
       {!fullScreen && (
-        <header className="flex shrink-0 items-center justify-between px-3 py-3">
+        <header
+          className={`flex shrink-0 items-center justify-between px-3 py-3 transition-opacity duration-300 ${
+            controlsVisible
+              ? "opacity-100"
+              : "pointer-events-none opacity-0"
+          }`}
+        >
           <button
             onClick={onClose}
             aria-label="Close teleprompter"
@@ -412,7 +468,13 @@ export default function Teleprompter({
 
       {/* Full-screen controls */}
       {fullScreen && (
-        <div className="absolute right-4 top-4 z-30">
+        <div
+          className={`absolute right-4 top-4 z-30 transition-opacity duration-300 ${
+            controlsVisible
+              ? "opacity-100"
+              : "pointer-events-none opacity-0"
+          }`}
+        >
           <button
             onClick={() => onFullScreenChange(false)}
             className="rounded-full bg-[#76658F] px-4 py-2 text-sm text-white shadow-lg"
@@ -486,8 +548,12 @@ export default function Teleprompter({
 
       {/* Footer */}
       <footer
-        className={`shrink-0 px-3 pb-3 pt-2 ${
+        className={`shrink-0 px-3 pb-3 pt-2 transition-opacity duration-300 ${
           isLight ? "bg-[#F4F1F8]" : "bg-[#111217]"
+        } ${
+          controlsVisible
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"
         }`}
       >
         {/* Live Adjustment Controls */}
