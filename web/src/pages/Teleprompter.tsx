@@ -43,6 +43,7 @@ export default function Teleprompter({
   const [controlsVisible, setControlsVisible] = useState(true);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const paragraphRef = useRef<HTMLParagraphElement>(null);
   const scrollPositionRef = useRef(0);
   const hideControlsTimeoutRef = useRef<number | null>(null);
 
@@ -120,7 +121,7 @@ export default function Teleprompter({
     }
   };
 
-  // Countdown before playback starts
+  // Countdown before playback starts.
   useEffect(() => {
     if (countdown === null) return;
 
@@ -139,41 +140,146 @@ export default function Teleprompter({
     return () => window.clearTimeout(timeout);
   }, [countdown]);
 
-  // Automatic scrolling
+  // Word-based scrolling: each visual line gets reading time
+  // based on the number of words it contains.
   useEffect(() => {
     if (!isPlaying) return;
 
     const container = scrollRef.current;
-    if (!container) return;
+    const paragraph = paragraphRef.current;
 
+    if (!container || !paragraph) return;
+
+    const textNode = paragraph.firstChild;
+
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+
+    const text = textNode.textContent || "";
+    const wordMatches = [...text.matchAll(/\S+/g)];
+
+    if (wordMatches.length === 0) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const lineMap = new Map<number, { top: number; words: number }>();
+
+    // Measure each word and group words that share the same visual line.
+    wordMatches.forEach((match) => {
+      const start = match.index ?? 0;
+      const range = document.createRange();
+
+      range.setStart(textNode, start);
+      range.setEnd(textNode, start + match[0].length);
+
+      const rect = range.getBoundingClientRect();
+      const lineTop = Math.round(rect.top);
+      const existingLine = lineMap.get(lineTop);
+
+      if (existingLine) {
+        existingLine.words += 1;
+      } else {
+        lineMap.set(lineTop, {
+          top: rect.top - containerRect.top + container.scrollTop,
+          words: 1,
+        });
+      }
+
+      range.detach();
+    });
+
+    const lines = [...lineMap.values()].sort(
+      (a, b) => a.top - b.top
+    );
+
+    if (lines.length === 0) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const maxScroll = container.scrollHeight - container.clientHeight;
+
+    if (maxScroll <= 0) {
+      setIsPlaying(false);
+      return;
+    }
+
+    // Scroll each line into the same reading position, then reach the end.
+    const firstLineTop = lines[0].top;
+
+    const targets = lines.map((line) =>
+      Math.min(line.top - firstLineTop, maxScroll)
+    );
+
+    targets.push(maxScroll);
+
+    let segment = 0;
+    let startPosition = container.scrollTop;
+    let segmentStartTime = 0;
     let animationFrame = 0;
-    let previousTime = 0;
 
-    scrollPositionRef.current = container.scrollTop;
+    // Find the line matching the current position when playback starts/resumes.
+    while (
+      segment < lines.length - 1 &&
+      targets[segment + 1] <= startPosition
+    ) {
+      segment += 1;
+    }
 
     const scroll = (time: number) => {
-      const elapsed =
-        previousTime === 0 ? 0 : Math.min(time - previousTime, 100);
-
-      previousTime = time;
-
-      const maxScroll = container.scrollHeight - container.clientHeight;
-
-      if (maxScroll <= 0) {
+      if (segment >= lines.length) {
+        setProgress(100);
         setIsPlaying(false);
         return;
       }
 
-      const scrollAmount = (speed * 0.3 * elapsed) / 1000;
+      const segmentStart = targets[segment];
+      const targetPosition = targets[segment + 1];
+      const fullDistance = targetPosition - segmentStart;
 
-      scrollPositionRef.current = Math.min(
-        scrollPositionRef.current + scrollAmount,
-        maxScroll
-      );
+      // Skip lines whose targets overlap because the script is short.
+      if (targetPosition <= startPosition || fullDistance <= 0) {
+        segment += 1;
+        startPosition = container.scrollTop;
+        segmentStartTime = 0;
+        animationFrame = requestAnimationFrame(scroll);
+        return;
+      }
 
-      container.scrollTop = scrollPositionRef.current;
+      if (segmentStartTime === 0) {
+        segmentStartTime = time;
+      }
 
-      if (scrollPositionRef.current >= maxScroll) {
+      const remainingDistance = targetPosition - startPosition;
+      const remainingFraction = remainingDistance / fullDistance;
+
+      const duration =
+        (lines[segment].words / speed) *
+        60 *
+        1000 *
+        remainingFraction;
+
+      const elapsed = time - segmentStartTime;
+      const fraction =
+        duration > 0 ? Math.min(elapsed / duration, 1) : 1;
+
+      const currentPosition =
+        startPosition + remainingDistance * fraction;
+
+      container.scrollTop = currentPosition;
+      scrollPositionRef.current = currentPosition;
+
+      if (fraction >= 1) {
+        container.scrollTop = targetPosition;
+        scrollPositionRef.current = targetPosition;
+
+        segment += 1;
+        startPosition = targetPosition;
+        segmentStartTime = 0;
+      }
+
+      if (container.scrollTop >= maxScroll) {
         setProgress(100);
         setIsPlaying(false);
         return;
@@ -185,7 +291,7 @@ export default function Teleprompter({
     animationFrame = requestAnimationFrame(scroll);
 
     return () => cancelAnimationFrame(animationFrame);
-  }, [isPlaying, speed]);
+  }, [isPlaying, speed, textSize, margin, fullScreen]);
 
   const handleScroll = () => {
     const container = scrollRef.current;
@@ -252,7 +358,7 @@ export default function Teleprompter({
     onMarginChange(Math.min(250, Math.max(0, margin + amount)));
   };
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -499,6 +605,7 @@ export default function Teleprompter({
           }}
         >
           <p
+            ref={paragraphRef}
             className={`whitespace-pre-wrap ${
               isLight ? "text-[#38323F]" : "text-gray-400"
             }`}
