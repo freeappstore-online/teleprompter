@@ -17,7 +17,6 @@ type Settings = {
   textSize: number;
   speed: number;
   margin: number;
-  showGuide: boolean;
   mirrorText: boolean;
   fullScreen: boolean;
 };
@@ -26,7 +25,6 @@ const DEFAULT_SETTINGS: Settings = {
   textSize: 22,
   speed: 120,
   margin: 0,
-  showGuide: true,
   mirrorText: false,
   fullScreen: false,
 };
@@ -39,7 +37,15 @@ const getSavedSettings = (): Settings => {
 
   if (storedSettings) {
     try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) };
+      const parsed = JSON.parse(storedSettings);
+
+      return {
+        textSize: parsed.textSize ?? DEFAULT_SETTINGS.textSize,
+        speed: parsed.speed ?? DEFAULT_SETTINGS.speed,
+        margin: parsed.margin ?? DEFAULT_SETTINGS.margin,
+        mirrorText: parsed.mirrorText ?? DEFAULT_SETTINGS.mirrorText,
+        fullScreen: parsed.fullScreen ?? DEFAULT_SETTINGS.fullScreen,
+      };
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -76,10 +82,16 @@ export default function App() {
     setPath(window.location.pathname);
   };
 
-  const updateSetting = (key: keyof Settings, value: number | boolean) => {
+  const updateSetting = (
+    key: keyof Settings,
+    value: number | boolean
+  ) => {
     setSavedSettings((prev) => {
       const updated = { ...prev, [key]: value };
-      localStorage.setItem("teleprompter-settings", JSON.stringify(updated));
+      localStorage.setItem(
+        "teleprompter-settings",
+        JSON.stringify(updated)
+      );
       return updated;
     });
 
@@ -125,7 +137,6 @@ export default function App() {
     draftSettings.textSize !== savedSettings.textSize ||
     draftSettings.speed !== savedSettings.speed ||
     draftSettings.margin !== savedSettings.margin ||
-    draftSettings.showGuide !== savedSettings.showGuide ||
     draftSettings.mirrorText !== savedSettings.mirrorText ||
     draftSettings.fullScreen !== savedSettings.fullScreen ||
     draftIsLight !== isLight;
@@ -142,23 +153,31 @@ export default function App() {
           <Settings
             textSize={draftSettings.textSize}
             onTextSizeChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, textSize: value }))
+              setDraftSettings((prev) => ({
+                ...prev,
+                textSize: value,
+              }))
             }
             speed={draftSettings.speed}
             onSpeedChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, speed: value }))
+              setDraftSettings((prev) => ({
+                ...prev,
+                speed: value,
+              }))
             }
             margin={draftSettings.margin}
             onMarginChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, margin: value }))
-            }
-            showGuide={draftSettings.showGuide}
-            onShowGuideChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, showGuide: value }))
+              setDraftSettings((prev) => ({
+                ...prev,
+                margin: value,
+              }))
             }
             mirrorText={draftSettings.mirrorText}
             onMirrorTextChange={(value) =>
-              setDraftSettings((prev) => ({ ...prev, mirrorText: value }))
+              setDraftSettings((prev) => ({
+                ...prev,
+                mirrorText: value,
+              }))
             }
             fullScreen={draftSettings.fullScreen}
             onFullScreenChange={(value) =>
@@ -180,12 +199,17 @@ export default function App() {
             onClose={() => navigate("/")}
             onSettings={handleOpenSettings}
             textSize={savedSettings.textSize}
-            onTextSizeChange={(value) => updateSetting("textSize", value)}
+            onTextSizeChange={(value) =>
+              updateSetting("textSize", value)
+            }
             speed={savedSettings.speed}
-            onSpeedChange={(value) => updateSetting("speed", value)}
+            onSpeedChange={(value) =>
+              updateSetting("speed", value)
+            }
             margin={savedSettings.margin}
-            onMarginChange={(value) => updateSetting("margin", value)}
-            showGuide={savedSettings.showGuide}
+            onMarginChange={(value) =>
+              updateSetting("margin", value)
+            }
             mirrorText={savedSettings.mirrorText}
             fullScreen={savedSettings.fullScreen}
             onFullScreenChange={(value) =>

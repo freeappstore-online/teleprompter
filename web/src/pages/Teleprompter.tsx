@@ -11,11 +11,45 @@ interface TeleprompterProps {
   onSpeedChange: (value: number) => void;
   margin: number;
   onMarginChange: (value: number) => void;
-  showGuide: boolean;
   mirrorText: boolean;
   fullScreen: boolean;
   onFullScreenChange: (value: boolean) => void;
   isLight: boolean;
+}
+
+function splitIntoSentences(text: string): string[] {
+  const sentences: string[] = [];
+  let sentenceStart = 0;
+
+  for (let index = 0; index < text.length; index += 1) {
+    if (!/[.!?]/.test(text[index])) continue;
+
+    let end = index + 1;
+
+    while (end < text.length && /[.!?]/.test(text[end])) {
+      end += 1;
+    }
+
+    while (end < text.length && /["'”’)}\]]/.test(text[end])) {
+      end += 1;
+    }
+
+    if (end === text.length || /\s/.test(text[end])) {
+      while (end < text.length && /\s/.test(text[end])) {
+        end += 1;
+      }
+
+      sentences.push(text.slice(sentenceStart, end));
+      sentenceStart = end;
+      index = end - 1;
+    }
+  }
+
+  if (sentenceStart < text.length) {
+    sentences.push(text.slice(sentenceStart));
+  }
+
+  return sentences.filter((sentence) => sentence.length > 0);
 }
 
 export default function Teleprompter({
@@ -28,7 +62,6 @@ export default function Teleprompter({
   onSpeedChange,
   margin,
   onMarginChange,
-  showGuide,
   mirrorText,
   fullScreen,
   onFullScreenChange,
@@ -41,12 +74,57 @@ export default function Teleprompter({
   const [countdownDuration, setCountdownDuration] = useState(3);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [activeSentenceIndex, setActiveSentenceIndex] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const paragraphRef = useRef<HTMLParagraphElement>(null);
   const scrollPositionRef = useRef(0);
   const hideControlsTimeoutRef = useRef<number | null>(null);
 
+  // Highlight the sentence closest to the centre of the reading area.
+  const updateActiveSentence = () => {
+    const container = scrollRef.current;
+    const paragraph = paragraphRef.current;
+
+    if (!container || !paragraph) return;
+
+    const wordElements = Array.from(
+      paragraph.querySelectorAll<HTMLElement>("[data-word-index]")
+    );
+
+    if (wordElements.length === 0) {
+      setActiveSentenceIndex(0);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const readingPosition = containerRect.top + container.clientHeight / 2;
+
+    let closestDistance = Number.POSITIVE_INFINITY;
+    let closestSentenceIndex = 0;
+
+    wordElements.forEach((wordElement) => {
+      const rect = wordElement.getBoundingClientRect();
+      const wordCenter = rect.top + rect.height / 2;
+      const distance = Math.abs(wordCenter - readingPosition);
+
+      if (distance < closestDistance) {
+        const sentenceElement = wordElement.closest("[data-sentence-index]");
+        const sentenceIndex = sentenceElement?.getAttribute("data-sentence-index");
+
+        if (sentenceIndex !== null && sentenceIndex !== undefined) {
+          closestDistance = distance;
+          closestSentenceIndex = Number(sentenceIndex);
+        }
+      }
+    });
+
+    setActiveSentenceIndex((current) =>
+      current === closestSentenceIndex ? current : closestSentenceIndex
+    );
+  };
+
+  // Adjust vertical padding to position the first line near the centre.
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
@@ -65,16 +143,23 @@ export default function Teleprompter({
     return () => observer.disconnect();
   }, [textSize, fullScreen]);
 
+  // Reset playback when the script changes.
   useEffect(() => {
     setIsPlaying(false);
     setCountdown(null);
     setProgress(0);
     setControlsVisible(true);
+    setActiveSentenceIndex(0);
     scrollPositionRef.current = 0;
 
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
+  }, [script]);
+
+  // Set the initial highlighted sentence after the script is rendered.
+  useEffect(() => {
+    updateActiveSentence();
   }, [script]);
 
   // Auto-hide controls after 3 seconds of inactivity during playback.
@@ -150,14 +235,11 @@ export default function Teleprompter({
 
     if (!container || !paragraph) return;
 
-    const textNode = paragraph.firstChild;
+    const wordElements = Array.from(
+      paragraph.querySelectorAll<HTMLElement>("[data-word-index]")
+    );
 
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
-
-    const text = textNode.textContent || "";
-    const wordMatches = [...text.matchAll(/\S+/g)];
-
-    if (wordMatches.length === 0) {
+    if (wordElements.length === 0) {
       setIsPlaying(false);
       return;
     }
@@ -166,14 +248,8 @@ export default function Teleprompter({
     const lineMap = new Map<number, { top: number; words: number }>();
 
     // Measure each word and group words that share the same visual line.
-    wordMatches.forEach((match) => {
-      const start = match.index ?? 0;
-      const range = document.createRange();
-
-      range.setStart(textNode, start);
-      range.setEnd(textNode, start + match[0].length);
-
-      const rect = range.getBoundingClientRect();
+    wordElements.forEach((wordElement) => {
+      const rect = wordElement.getBoundingClientRect();
       const lineTop = Math.round(rect.top);
       const existingLine = lineMap.get(lineTop);
 
@@ -185,8 +261,6 @@ export default function Teleprompter({
           words: 1,
         });
       }
-
-      range.detach();
     });
 
     const lines = [...lineMap.values()].sort(
@@ -293,6 +367,7 @@ export default function Teleprompter({
     return () => cancelAnimationFrame(animationFrame);
   }, [isPlaying, speed, textSize, margin, fullScreen]);
 
+  // Update the progress bar and active sentence when the script scrolls.
   const handleScroll = () => {
     const container = scrollRef.current;
     if (!container) return;
@@ -301,12 +376,12 @@ export default function Teleprompter({
 
     if (maxScroll <= 0) {
       setProgress(0);
-      return;
+    } else {
+      const percentage = (container.scrollTop / maxScroll) * 100;
+      setProgress(Math.max(0, Math.min(100, Math.round(percentage))));
     }
 
-    const percentage = (container.scrollTop / maxScroll) * 100;
-
-    setProgress(Math.max(0, Math.min(100, Math.round(percentage))));
+    updateActiveSentence();
   };
 
   const handleReset = () => {
@@ -320,6 +395,7 @@ export default function Teleprompter({
 
     setProgress(0);
     setControlsVisible(true);
+    setActiveSentenceIndex(0);
   };
 
   const togglePlayback = () => {
@@ -453,6 +529,9 @@ export default function Teleprompter({
           estimatedReadingMinutes % 60
         }m`
       : `${estimatedReadingMinutes} min`;
+
+  const sentenceParts = splitIntoSentences(script);
+  let wordIndex = 0;
 
   return (
     <main
@@ -615,22 +694,39 @@ export default function Teleprompter({
               transform: mirrorText ? "scaleX(-1)" : "none",
             }}
           >
-            {script}
+            {sentenceParts.map((sentence, sentenceIndex) => (
+              <span
+                key={sentenceIndex}
+                data-sentence-index={sentenceIndex}
+                className={`rounded-sm transition-colors duration-150 ${
+                  activeSentenceIndex === sentenceIndex
+                    ? isLight
+                      ? "bg-[#E2D8EE] text-[#302B38]"
+                      : "bg-[#514466] text-white"
+                    : ""
+                }`}
+              >
+                {sentence.split(/(\s+)/).map((token, tokenIndex) => {
+                  if (/^\s+$/.test(token)) {
+                    return token;
+                  }
+
+                  const currentWordIndex = wordIndex;
+                  wordIndex += 1;
+
+                  return (
+                    <span
+                      key={`${sentenceIndex}-${tokenIndex}`}
+                      data-word-index={currentWordIndex}
+                    >
+                      {token}
+                    </span>
+                  );
+                })}
+              </span>
+            ))}
           </p>
         </div>
-
-        {/* Reading Guide */}
-        {showGuide && (
-          <div className="pointer-events-none absolute left-0 right-0 top-1/2 z-10 -translate-y-1/2">
-            <div
-              className={`h-16 ${
-                isLight
-                  ? "bg-[#DCD3E8]/30"
-                  : "bg-[#76658F]/15"
-              }`}
-            />
-          </div>
-        )}
 
         {/* Countdown Overlay */}
         {countdown !== null && (

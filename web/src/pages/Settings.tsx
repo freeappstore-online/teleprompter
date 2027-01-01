@@ -8,8 +8,6 @@ interface SettingsProps {
   onSpeedChange: (value: number) => void;
   margin: number;
   onMarginChange: (value: number) => void;
-  showGuide: boolean;
-  onShowGuideChange: (value: boolean) => void;
   mirrorText: boolean;
   onMirrorTextChange: (value: boolean) => void;
   fullScreen: boolean;
@@ -29,8 +27,6 @@ export default function Settings({
   onSpeedChange,
   margin,
   onMarginChange,
-  showGuide,
-  onShowGuideChange,
   mirrorText,
   onMirrorTextChange,
   fullScreen,
@@ -149,9 +145,7 @@ export default function Settings({
       </header>
 
       <p
-        className={`mb-3 mt-2 shrink-0 text-center text-xs ${
-          mutedText
-        }`}
+        className={`mb-3 mt-2 shrink-0 text-center text-xs ${mutedText}`}
       >
         Customise your teleprompter experience
       </p>
@@ -166,9 +160,7 @@ export default function Settings({
           }`}
         >
           <h2
-            className={`mb-4 text-sm font-semibold ${
-              valueText
-            }`}
+            className={`mb-4 text-sm font-semibold ${valueText}`}
           >
             Reading Preferences
           </h2>
@@ -287,19 +279,6 @@ export default function Settings({
           >
             Display Preferences
           </h2>
-
-          <Toggle
-            label="Reading Guide"
-            description="Show the reading highlight"
-            checked={showGuide}
-            onChange={onShowGuideChange}
-          />
-
-          <div
-            className={`shrink-0 border-t ${
-              isLight ? "border-[#E4DDEB]" : "border-[#30303a]"
-            }`}
-          />
 
           <Toggle
             label="Mirror Text"
