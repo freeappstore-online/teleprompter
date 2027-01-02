@@ -162,14 +162,14 @@ export default function Teleprompter({
     updateActiveSentence();
   }, [script]);
 
-  // Auto-hide controls after 3 seconds of inactivity during playback.
+  // Auto-hide controls after 3 seconds during playback or full-screen mode.
   useEffect(() => {
     if (hideControlsTimeoutRef.current !== null) {
       window.clearTimeout(hideControlsTimeoutRef.current);
       hideControlsTimeoutRef.current = null;
     }
 
-    if (!isPlaying || countdown !== null) {
+    if ((!isPlaying && !fullScreen) || countdown !== null) {
       setControlsVisible(true);
       return;
     }
@@ -187,7 +187,7 @@ export default function Teleprompter({
         hideControlsTimeoutRef.current = null;
       }
     };
-  }, [isPlaying, countdown]);
+  }, [isPlaying, countdown, fullScreen]);
 
   // Show controls again when the user interacts with the screen.
   const handleUserActivity = () => {
@@ -198,7 +198,7 @@ export default function Teleprompter({
       hideControlsTimeoutRef.current = null;
     }
 
-    if (isPlaying && countdown === null) {
+    if ((isPlaying || fullScreen) && countdown === null) {
       hideControlsTimeoutRef.current = window.setTimeout(() => {
         setControlsVisible(false);
         hideControlsTimeoutRef.current = null;
@@ -751,180 +751,194 @@ export default function Teleprompter({
 
       {/* Footer */}
       <footer
-        className={`shrink-0 px-3 pb-3 pt-2 transition-opacity duration-300 ${
-          isLight ? "bg-[#F4F1F8]" : "bg-[#111217]"
-        } ${
-          controlsVisible
-            ? "opacity-100"
-            : "pointer-events-none opacity-0"
+        className={`shrink-0 px-3 pb-3 pt-2 ${
+          fullScreen
+            ? "flex justify-center"
+            : `transition-opacity duration-300 ${
+                isLight ? "bg-[#F4F1F8]" : "bg-[#111217]"
+              } ${
+                controlsVisible
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`
         }`}
       >
-        {/* Live Adjustment Controls */}
-        <div className="mb-3 grid grid-cols-3 gap-2">
-          {/* Text Size */}
-          <div className="flex min-w-0 flex-col items-center gap-1">
-            <span
-              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
-            >
-              Text Size
-            </span>
+        {!fullScreen && (
+          <>
+            {/* Live Adjustment Controls */}
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              {/* Text Size */}
+              <div className="flex min-w-0 flex-col items-center gap-1">
+                <span
+                  className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+                >
+                  Text Size
+                </span>
 
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => adjustTextSize(-1)}
-                disabled={textSize <= 16}
-                aria-label="Decrease text size"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                −
-              </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => adjustTextSize(-1)}
+                    disabled={textSize <= 16}
+                    aria-label="Decrease text size"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    −
+                  </button>
 
-              <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
-                {textSize}px
-              </span>
+                  <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
+                    {textSize}px
+                  </span>
 
-              <button
-                onClick={() => adjustTextSize(1)}
-                disabled={textSize >= 60}
-                aria-label="Increase text size"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                +
-              </button>
+                  <button
+                    onClick={() => adjustTextSize(1)}
+                    disabled={textSize >= 60}
+                    aria-label="Increase text size"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Scroll Speed */}
+              <div className="flex min-w-0 flex-col items-center gap-1">
+                <span
+                  className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+                >
+                  Speed
+                </span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => adjustSpeed(-10)}
+                    disabled={speed <= 40}
+                    aria-label="Decrease scroll speed"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    −
+                  </button>
+
+                  <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums">
+                    {speed}
+                  </span>
+
+                  <button
+                    onClick={() => adjustSpeed(10)}
+                    disabled={speed >= 300}
+                    aria-label="Increase scroll speed"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Text Margins */}
+              <div className="flex min-w-0 flex-col items-center gap-1">
+                <span
+                  className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+                >
+                  Margins
+                </span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => adjustMargin(-10)}
+                    disabled={margin <= 0}
+                    aria-label="Decrease text margins"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    −
+                  </button>
+
+                  <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
+                    {margin}px
+                  </span>
+
+                  <button
+                    onClick={() => adjustMargin(10)}
+                    disabled={margin >= 250}
+                    aria-label="Increase text margins"
+                    className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {/* Scroll Speed */}
-          <div className="flex min-w-0 flex-col items-center gap-1">
-            <span
-              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
+            {/* Progress Bar */}
+            <div
+              className={`mb-3 h-1.5 overflow-hidden rounded-full ${
+                isLight ? "bg-[#E3DDEB]" : "bg-[#292932]"
+              }`}
             >
-              Speed
-            </span>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => adjustSpeed(-10)}
-                disabled={speed <= 40}
-                aria-label="Decrease scroll speed"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                −
-              </button>
-
-              <span className="min-w-[42px] text-center text-[11px] font-medium tabular-nums">
-                {speed}
-              </span>
-
-              <button
-                onClick={() => adjustSpeed(10)}
-                disabled={speed >= 300}
-                aria-label="Increase scroll speed"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                +
-              </button>
+              <div
+                className="h-full rounded-full bg-[#76658F] transition-all"
+                style={{ width: `${progress}%` }}
+              />
             </div>
-          </div>
 
-          {/* Text Margins */}
-          <div className="flex min-w-0 flex-col items-center gap-1">
-            <span
-              className={`text-[9px] font-medium uppercase tracking-wide ${mutedText}`}
-            >
-              Margins
-            </span>
+            {/* Countdown Duration */}
+            <div className="mb-3 flex items-center justify-center gap-3">
+              <span className={`text-xs ${mutedText}`}>Countdown</span>
 
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => adjustMargin(-10)}
-                disabled={margin <= 0}
-                aria-label="Decrease text margins"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                −
-              </button>
-
-              <span className="min-w-[36px] text-center text-[11px] font-medium tabular-nums">
-                {margin}px
-              </span>
-
-              <button
-                onClick={() => adjustMargin(10)}
-                disabled={margin >= 250}
-                aria-label="Increase text margins"
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-sm disabled:opacity-30 ${controlButton}`}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div
-          className={`mb-3 h-1.5 overflow-hidden rounded-full ${
-            isLight ? "bg-[#E3DDEB]" : "bg-[#292932]"
-          }`}
-        >
-          <div
-            className="h-full rounded-full bg-[#76658F] transition-all"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        {/* Countdown Duration */}
-        <div className="mb-3 flex items-center justify-center gap-3">
-          <span className={`text-xs ${mutedText}`}>Countdown</span>
-
-          <div
-            className={`flex items-center gap-1 rounded-full p-1 ${
-              isLight ? "bg-[#EAE5F0]" : "bg-[#292932]"
-            }`}
-          >
-            {[
-              { label: "None", value: 0 },
-              { label: "3s", value: 3 },
-              { label: "5s", value: 5 },
-              { label: "10s", value: 10 },
-            ].map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setCountdownDuration(option.value)}
-                disabled={isPlaying || countdown !== null}
-                aria-label={
-                  option.value === 0
-                    ? "No countdown"
-                    : `${option.value} second countdown`
-                }
-                aria-pressed={countdownDuration === option.value}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
-                  countdownDuration === option.value
-                    ? "bg-[#76658F] text-white"
-                    : isLight
-                      ? "text-[#62576F] hover:bg-[#DED5E9]"
-                      : "text-gray-300 hover:bg-[#393943]"
+              <div
+                className={`flex items-center gap-1 rounded-full p-1 ${
+                  isLight ? "bg-[#EAE5F0]" : "bg-[#292932]"
                 }`}
               >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                {[
+                  { label: "None", value: 0 },
+                  { label: "3s", value: 3 },
+                  { label: "5s", value: 5 },
+                  { label: "10s", value: 10 },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    onClick={() => setCountdownDuration(option.value)}
+                    disabled={isPlaying || countdown !== null}
+                    aria-label={
+                      option.value === 0
+                        ? "No countdown"
+                        : `${option.value} second countdown`
+                    }
+                    aria-pressed={countdownDuration === option.value}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                      countdownDuration === option.value
+                        ? "bg-[#76658F] text-white"
+                        : isLight
+                          ? "text-[#62576F] hover:bg-[#DED5E9]"
+                          : "text-gray-300 hover:bg-[#393943]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Playback Controls */}
-        <div className="flex items-center justify-between">
-          <button
-            onClick={handleReset}
-            aria-label="Reset teleprompter"
-            className={`rounded-lg px-3 py-2 text-sm ${
-              isLight
-                ? "text-[#62576F] hover:bg-[#EAE5F0]"
-                : "text-gray-300 hover:bg-[#25252D]"
-            }`}
-          >
-            ↺ Reset
-          </button>
+        <div
+          className={`flex items-center ${
+            fullScreen ? "justify-center" : "justify-between"
+          }`}
+        >
+          {!fullScreen && (
+            <button
+              onClick={handleReset}
+              aria-label="Reset teleprompter"
+              className={`rounded-lg px-3 py-2 text-sm ${
+                isLight
+                  ? "text-[#62576F] hover:bg-[#EAE5F0]"
+                  : "text-gray-300 hover:bg-[#25252D]"
+              }`}
+            >
+              ↺ Reset
+            </button>
+          )}
 
           <button
             onClick={togglePlayback}
@@ -940,17 +954,19 @@ export default function Teleprompter({
             {isPlaying ? "Ⅱ" : "▶"}
           </button>
 
-          <div className="text-right">
-            <p className={`text-sm ${mutedText}`}>
-              ◴ {speed} WPM
-            </p>
-            <p
-              className={`text-[10px] ${mutedText}`}
-              aria-label={`Estimated total reading time: ${estimatedReadingTime}`}
-            >
-              Est. {estimatedReadingTime}
-            </p>
-          </div>
+          {!fullScreen && (
+            <div className="text-right">
+              <p className={`text-sm ${mutedText}`}>
+                ◴ {speed} WPM
+              </p>
+              <p
+                className={`text-[10px] ${mutedText}`}
+                aria-label={`Estimated total reading time: ${estimatedReadingTime}`}
+              >
+                Est. {estimatedReadingTime}
+              </p>
+            </div>
+          )}
         </div>
       </footer>
     </main>
